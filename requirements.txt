@@ -1,0 +1,11 @@
+torch>=2.3
+transformers>=4.56
+peft>=0.15
+accelerate
+bitsandbytes; platform_system != "Darwin"
+scikit-learn
+scipy
+pandas
+matplotlib
+tqdm
+ipykernel

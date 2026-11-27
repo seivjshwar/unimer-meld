@@ -1,0 +1,13 @@
+# Environnement
+.venv/
+__pycache__/
+.ipynb_checkpoints/
+.DS_Store
+
+# Sorties locales du notebook (données MELD téléchargées, sauvegardes)
+sorties_unimer/
+
+# Poids lourds : à publier ailleurs (Hugging Face Hub ou release GitHub)
+model/lora/
+*.safetensors
+*.bin

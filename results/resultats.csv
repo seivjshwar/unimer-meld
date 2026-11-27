@@ -1,0 +1,6 @@
+,accuracy,F1 pondéré,F1 macro
+Toujours neutral (Q1),48.1,31.3,9.3
+"Ce TP, gemma-3-4b-it (test)",64.7,64.6,46.3
+"Ce TP, gemma-3-4b-it (dev)",63.7,62.8,48.5
+"Papier, texte seul (tab. 7)",69.9,69.3,54.6
+"Papier, complet (meilleure graine)",71.1,70.7,58.7
