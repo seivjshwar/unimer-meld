@@ -302,3 +302,4 @@ Les adaptateurs LoRA (plusieurs centaines de Mo) sont publiés sur Hugging Face 
 - **UniMER** : Qin & Anastasiu, *UniMER: Multilingual Multimodal Emotion Recognition with Prototype-Guided Attention Pooling*, EMNLP 2026.
 - **Poids par nombre effectif d'exemples** : Cui et al., *Class-Balanced Loss Based on Effective Number of Samples*, CVPR 2019.
 - **LoRA** : Hu et al., *LoRA: Low-Rank Adaptation of Large Language Models*, ICLR 2022.
+- **Ce dépôt** : code et analyses sous licence MIT (voir [`LICENSE`](LICENSE)). Le fichier `results/predictions_test.csv` reprend les répliques de MELD, qui restent sous licence GPL-3.0.
