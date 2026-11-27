@@ -131,7 +131,7 @@ Sur le Mac utilisé (32 Go de mémoire unifiée), le notebook a retenu **Gemma-3
 
 ### 4. Analyse exploratoire
 
-Avant l'entraînement, j'ai étudié les données d'entraînement, en n'utilisant que les colonnes de MELD (voir [plus bas](#analyse-exploratoire-des-données)). L'âge des locuteurs, que je voulais croiser avec l'émotion, n'existe pas dans MELD. Cette analyse est donc reportée à un futur jeu de données qui le fournit, plutôt que d'inventer des valeurs.
+Avant l'entraînement, j'ai étudié les données d'entraînement (voir [plus bas](#analyse-exploratoire-des-données)). Je voulais aussi croiser l'âge des locuteurs avec l'émotion, mais cette information n'existe pas dans MELD. Je l'ai donc reconstruite pour les six personnages principaux à partir de sources extérieures, en documentant ses limites.
 
 ### 5. Entraînement
 
@@ -206,6 +206,22 @@ Les six personnages principaux prononcent 83 % des répliques. Le lien entre loc
 
 Le lien entre saison et émotion est lui aussi faible (V de Cramér ≈ 0,06). La saison 3 contient plus de tristesse, la saison 5 plus de colère. MELD ne couvre que les saisons 1 à 9, et la saison 2 est très peu représentée (289 répliques).
 
+### Âge des personnages (reconstruit)
+
+MELD ne fournit pas l'âge des locuteurs. Il est reconstruit pour les six personnages principaux (83 % des répliques), de deux façons au choix dans le notebook :
+
+- **âge du personnage** (par défaut) : son âge au premier épisode, plus un an par saison. La série se contredit sur ces âges ; on retient les valeurs les plus citées (Rachel et Monica 24 ans, Joey 25, Ross, Chandler et Phoebe 26) ;
+- **âge de l'acteur** au milieu de la saison, à partir de sa date de naissance.
+
+<p align="center">
+<img src="figures/emotion_par_tranche_age.png" width="440" alt="Émotions selon la tranche d'âge">
+<img src="figures/residus_age_emotion.png" width="440" alt="Écarts à l'indépendance âge × émotion">
+</p>
+
+<p align="center"><img src="figures/emotion_selon_age_exact.png" width="700" alt="Part de chaque émotion selon l'âge exact"></p>
+
+Le lien âge × émotion est significatif mais très faible (V de Cramér ≈ 0,05). Les plus jeunes (27 ans ou moins) expriment plus de dégoût et moins de joie et de colère ; les 28-30 ans plus de colère. **Ces écarts ne prouvent pas un effet de l'âge** : avec six personnes, l'âge se confond avec l'identité du personnage, et pour un même personnage il suit exactement la saison. Le lien âge × émotion est d'ailleurs du même ordre que les liens locuteur × émotion et saison × émotion (ci-dessus). Une vraie étude demande un jeu de données avec des âges réels et de nombreux locuteurs.
+
 ### Longueur, durée et position
 
 <p align="center"><img src="figures/longueur_duree_position.png" width="900" alt="Longueur, durée et position des répliques selon l'émotion"></p>
@@ -247,7 +263,7 @@ Les dialogues comptent 9 répliques en médiane. Avec 8 répliques de contexte, 
 2. Implémenter le pooling par prototypes de l'article et comparer à la moyenne simple.
 3. Lancer 3 à 5 graines et rapporter moyenne et écart-type.
 4. Utiliser Gemma-3-12B sur un GPU plus grand, et un contexte de 40 répliques.
-5. Croiser l'émotion avec l'âge des locuteurs sur un jeu de données qui fournit cette information.
+5. Étudier le lien entre âge et émotion sur un jeu de données qui fournit l'âge réel de nombreux locuteurs.
 
 ---
 
@@ -299,6 +315,7 @@ Les adaptateurs LoRA (477 Mo) sont publiés sur Hugging Face : [seivd/gemma3-4b-
 ## Données, licences et références
 
 - **MELD** : Poria et al., *MELD: A Multimodal Multi-Party Dataset for Emotion Recognition in Conversations*, ACL 2019. Distribué sous licence GPL-3.0. Les fichiers de données ne sont pas inclus dans ce dépôt : le notebook les télécharge depuis le dépôt officiel.
+- **Âges des personnages** : estimations courantes de l'âge des personnages de *Friends* au premier épisode, et dates de naissance publiques des acteurs. Ces valeurs ne font pas partie de MELD.
 - **Gemma 3** : modèle de Google, utilisé selon les conditions d'utilisation de Gemma.
 - **UniMER** : Qin & Anastasiu, *UniMER: Multilingual Multimodal Emotion Recognition with Prototype-Guided Attention Pooling*, EMNLP 2026.
 - **Poids par nombre effectif d'exemples** : Cui et al., *Class-Balanced Loss Based on Effective Number of Samples*, CVPR 2019.
