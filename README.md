@@ -256,8 +256,8 @@ Les dialogues comptent 9 répliques en médiane. Avec 8 répliques de contexte, 
 **Prérequis** : Python 3.11 ou 3.12, un compte Hugging Face, et la licence Gemma acceptée sur la [page du modèle](https://huggingface.co/google/gemma-3-4b-it).
 
 ```bash
-git clone <url-de-ce-dépôt>
-cd <dossier-du-dépôt>
+git clone https://github.com/seivjshwar/unimer-meld.git
+cd unimer-meld
 python3.12 -m venv .venv
 source .venv/bin/activate          # Windows : .venv\Scripts\activate
 pip install -r requirements.txt    # GPU NVIDIA : installer d'abord torch avec CUDA (voir pytorch.org)
