@@ -142,7 +142,7 @@ Une époque sur les 9 989 répliques d'entraînement : **6 h 28 sur Mac**, sans 
 - **Accès au modèle** : Gemma est un modèle protégé. Il a fallu accepter sa licence sur Hugging Face (erreur 403 sinon).
 - **Téléchargement** : 8,6 Go de poids, 16 minutes au premier lancement.
 - **Durée** : environ 3,2 secondes par lot de 2 répliques. Une barre de progression a été ajoutée pour estimer le temps restant.
-- **Vitesse irrégulière** : un ralentissement au milieu de l'entraînement (mise en veille partielle). Il a été réglé avec `caffeinate`, qui empêche la veille.
+- **Vitesse irrégulière** : environ 3 s par lot en début et en fin d'entraînement, mais un net ralentissement au milieu, probablement dû à une mise en veille partielle ou à d'autres applications ouvertes. Pour un prochain entraînement long, `caffeinate -i` empêche la mise en veille du Mac.
 
 ---
 
@@ -278,6 +278,7 @@ Pour utiliser le modèle entraîné sans le réentraîner, voir [`model/README.m
 ```
 .
 ├── README.md
+├── LICENSE                           # licence MIT
 ├── requirements.txt
 ├── notebooks/
 │   └── TP_UniMER_MELD_local.ipynb   # notebook complet, exécuté, avec ses sorties
@@ -291,7 +292,7 @@ Pour utiliser le modèle entraîné sans le réentraîner, voir [`model/README.m
     └── head.pt                       # tête de classification entraînée (2 560 → 7)
 ```
 
-Les adaptateurs LoRA (plusieurs centaines de Mo) sont publiés sur Hugging Face : [seivd/gemma3-4b-lora-meld](https://huggingface.co/seivd/gemma3-4b-lora-meld).
+Les adaptateurs LoRA (477 Mo) sont publiés sur Hugging Face : [seivd/gemma3-4b-lora-meld](https://huggingface.co/seivd/gemma3-4b-lora-meld).
 
 ---
 
