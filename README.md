@@ -18,9 +18,10 @@ Projet réalisé dans le cadre du cours de Deep Learning (ING5, semestre 9).
 6. [Analyse exploratoire des données](#analyse-exploratoire-des-données)
 7. [Analyse des erreurs](#analyse-des-erreurs)
 8. [Limites et pistes d'amélioration](#limites-et-pistes-damélioration)
-9. [Reproduire les résultats](#reproduire-les-résultats)
-10. [Structure du dépôt](#structure-du-dépôt)
-11. [Données, licences et références](#données-licences-et-références)
+9. [Phase 2 (en cours) : équilibre des classes et données jouées](#phase-2-en-cours--équilibre-des-classes-et-données-jouées)
+10. [Reproduire les résultats](#reproduire-les-résultats)
+11. [Structure du dépôt](#structure-du-dépôt)
+12. [Données, licences et références](#données-licences-et-références)
 
 ---
 
@@ -267,6 +268,23 @@ Les dialogues comptent 9 répliques en médiane. Avec 8 répliques de contexte, 
 
 ---
 
+## Phase 2 (en cours) : équilibre des classes et données jouées
+
+La phase 2 élargit le projet à deux questions, détaillées dans [`docs/PROTOCOLE.md`](docs/PROTOCOLE.md) :
+
+1. **L'équilibrage aide-t-il, et autant d'un jeu de données à l'autre ?** Perte pondérée, puis pooling par prototypes de classe (S0, S1, S1h, S2), sur MELD, CMU-MOSI, CH-SIMS et M3ED, avec 3 graines.
+2. **Est-il pertinent d'analyser le sentiment sur des acteurs ?** Transfert entre données jouées (MELD, CH-SIMS) et spontanées (CMU-MOSI), dépendance au personnage, apport des descriptions de la voix et du visage à la manière de DEVA (Wu et al., AAAI 2025).
+
+| Fichier | Rôle |
+|---|---|
+| `src/unimer_lib.py` | code commun : données, LoRA, agrégations (moyenne, une tête, prototypes), perte, entraînement avec reprise, métriques |
+| `src/deva_descriptions.py` | descriptions textuelles de la voix (openSMILE) et du visage (OpenFace) |
+| `notebooks/UniMER_equilibre_colab.ipynb` | entraînements sur Google Colab (GPU L4), par lots |
+| `notebooks/DEVA_descriptions_colab.ipynb` | extraction des descriptions (Colab, CPU) |
+| `notebooks/Analyse_resultats.ipynb` | tableaux et figures des deux questions |
+
+Le notebook de la phase 1 (`TP_UniMER_MELD_local.ipynb`) n'est pas modifié : il reste la trace des résultats ci-dessus.
+
 ## Reproduire les résultats
 
 **Prérequis** : Python 3.11 ou 3.12, un compte Hugging Face, et la licence Gemma acceptée sur la [page du modèle](https://huggingface.co/google/gemma-3-4b-it).
@@ -296,8 +314,16 @@ Pour utiliser le modèle entraîné sans le réentraîner, voir [`model/README.m
 ├── README.md
 ├── LICENSE                           # licence MIT
 ├── requirements.txt
+├── docs/
+│   └── PROTOCOLE.md                  # plan d'expériences de la phase 2
+├── src/
+│   ├── unimer_lib.py                 # code commun de la phase 2
+│   └── deva_descriptions.py          # descriptions de la voix et du visage (DEVA)
 ├── notebooks/
-│   └── TP_UniMER_MELD_local.ipynb   # notebook complet, exécuté, avec ses sorties
+│   ├── TP_UniMER_MELD_local.ipynb   # phase 1 : notebook complet, exécuté, avec ses sorties
+│   ├── UniMER_equilibre_colab.ipynb # phase 2 : entraînements sur Colab
+│   ├── DEVA_descriptions_colab.ipynb# phase 2 : extraction des descriptions
+│   └── Analyse_resultats.ipynb      # phase 2 : analyse
 ├── results/
 │   ├── resultats.csv                 # scores globaux et comparaison à l'article
 │   ├── rapport_par_classe.csv        # précision, rappel, F1 par émotion
