@@ -3,7 +3,7 @@
 Tout le code partagé par les notebooks est ici, pour que chaque variante soit entraînée
 exactement de la même façon :
 
-- chargement des jeux de données (MELD émotion / sentiment, CMU-MOSI, CH-SIMS, M3ED) ;
+- chargement des jeux de données, tous en 7 émotions : MELD, M3ED, AkaCE (joués) et CMU-MOSEI (spontané) ;
 - construction de l'entrée « [CTX] contexte [UTT] énoncé [MMS] descriptions [SEP] » ;
 - Gemma 3 gelé + LoRA ;
 - trois façons d'agréger les tokens : moyenne, une tête d'attention, prototypes de classe ;
@@ -32,73 +32,39 @@ from torch import nn
 import torch.nn.functional as F
 
 # ---------------------------------------------------------------------------
-# Étiquettes
+# Étiquettes : 7 émotions (Ekman + neutre) pour tous les jeux
 # ---------------------------------------------------------------------------
 EMO7 = ['neutral', 'anger', 'disgust', 'fear', 'joy', 'sadness', 'surprise']   # même ordre que la phase 1
-SENT3 = ['negative', 'neutral', 'positive']
-
-TASK_OF = {'meld_emotion': 'emotion', 'm3ed': 'emotion',
-           'meld_sentiment': 'sentiment', 'mosi': 'sentiment', 'chsims': 'sentiment'}
-LABELS_OF = {'emotion': EMO7, 'sentiment': SENT3}
+DATASETS = ['meld', 'm3ed', 'akace', 'mosei']
+NATURE = {'meld': 'joué (sitcom, anglais)', 'm3ed': 'joué (séries, chinois)',
+          'akace': 'joué (films, akan)', 'mosei': 'spontané (YouTube, anglais)'}
 
 MELD_URL = 'https://raw.githubusercontent.com/declare-lab/MELD/master/data/MELD/'
-NEUTRAL_BAND = 0.1      # sentiment ramené sur [-1, 1] : |s| <= 0,1 -> neutre (Acc-3 de MMSA pour CH-SIMS)
-
-
-def score_to_class(s, scale):
-    """Score continu -> négatif / neutre / positif, après division par l'échelle (1 pour CH-SIMS, 3 pour MOSI)."""
-    s = np.asarray(s, dtype=float) / scale
-    return np.where(s < -NEUTRAL_BAND, 'negative', np.where(s > NEUTRAL_BAND, 'positive', 'neutral'))
+AKACE_URL = ('https://raw.githubusercontent.com/sasudavid/AkaCE/main/'
+             'Akan%20Speech%20Emotion%20Dataset%20cleaned.csv')
+NA = dict(keep_default_na=False, na_values=[''])   # « Na » est un mot courant en akan : ne pas le lire comme manquant
+MOSEI_EMOTIONS = ['joy', 'sadness', 'anger', 'surprise', 'disgust', 'fear']   # colonnes 1 à 6 de « All Labels »
 
 
 # ---------------------------------------------------------------------------
 # Chargement des données
 # Chaque chargeur renvoie {'train': df, 'dev': df, 'test': df} avec les colonnes :
-#   uid (identifiant unique), group (dialogue ou vidéo), order (position), text, label (nom de classe),
-#   et selon le jeu : speaker, score (sentiment continu), label_T / label_A / label_V (CH-SIMS).
+#   uid (identifiant unique), group (dialogue ou vidéo), order (position), text, label (une des 7 émotions),
+#   et speaker quand le jeu le fournit.
 # ---------------------------------------------------------------------------
-def load_meld(task: str, data_dir: str):
+def load_meld(data_dir: str):
     out = {}
     os.makedirs(data_dir, exist_ok=True)
     for split in ['train', 'dev', 'test']:
         path = os.path.join(data_dir, f'{split}_sent_emo.csv')
         if not os.path.exists(path):
-            pd.read_csv(MELD_URL + f'{split}_sent_emo.csv').to_csv(path, index=False)
-        d = pd.read_csv(path)
-        df = pd.DataFrame({
+            pd.read_csv(MELD_URL + f'{split}_sent_emo.csv', **NA).to_csv(path, index=False)
+        d = pd.read_csv(path, **NA)
+        out[split] = pd.DataFrame({
             'uid': f'{split}_' + d['Dialogue_ID'].astype(str) + '_' + d['Utterance_ID'].astype(str),
             'group': d['Dialogue_ID'].astype(str), 'order': d['Utterance_ID'].astype(int),
-            'text': d['Utterance'].astype(str), 'speaker': d['Speaker'].astype(str),
-            'label': d['Emotion'] if task == 'emotion' else d['Sentiment'],
-            'emotion': d['Emotion'], 'sentiment': d['Sentiment']})
-        out[split] = df
+            'text': d['Utterance'].astype(str), 'speaker': d['Speaker'].astype(str), 'label': d['Emotion']})
     return out
-
-
-def load_mmsa(name: str, data_dir: str):
-    """CMU-MOSI ou CH-SIMS au format du dépôt thuiar/MMSA : un fichier label.csv
-    (video_id, clip_id, text, label, [label_T, label_A, label_V], annotation, mode)."""
-    path = os.path.join(data_dir, 'label.csv')
-    if not os.path.exists(path):
-        raise FileNotFoundError(f"{path} introuvable : téléchargez {name} depuis le lien Google Drive du dépôt "
-                                "thuiar/MMSA et placez le dossier (avec label.csv et Raw/) dans DATA_DIR.")
-    d = pd.read_csv(path, dtype={'video_id': str, 'clip_id': str})
-    scale = 3.0 if name == 'mosi' else 1.0
-    order = pd.to_numeric(d['clip_id'], errors='coerce')
-    if order.isna().any():                                    # identifiants non numériques : ordre d'apparition
-        order = d.groupby('video_id').cumcount()
-    df = pd.DataFrame({'uid': d['video_id'] + '$_$' + d['clip_id'], 'group': d['video_id'],
-                       'order': order.astype(int), 'text': d['text'].astype(str),
-                       'score': d['label'].astype(float), 'label': score_to_class(d['label'], scale),
-                       'mode': d['mode'].str.lower()})
-    for c in ['label_T', 'label_A', 'label_V']:
-        if c in d.columns:
-            df[c] = d[c].astype(float)
-    df['score01'] = df['score'] / scale                       # score ramené sur [-1, 1]
-    mode = {'train': 'train', 'valid': 'dev', 'dev': 'dev', 'test': 'test'}
-    df['split'] = df['mode'].map(mode)
-    return {s: df[df['split'] == s].drop(columns=['mode', 'split']).reset_index(drop=True)
-            for s in ['train', 'dev', 'test']}
 
 
 M3ED_MAP = {'neutral': 'neutral', 'happy': 'joy', 'joy': 'joy', 'surprise': 'surprise', 'sad': 'sadness',
@@ -112,7 +78,7 @@ def load_m3ed(data_dir: str):
     path = os.path.join(data_dir, 'm3ed.csv')
     if not os.path.exists(path):
         raise FileNotFoundError(f'{path} introuvable (voir la section M3ED du notebook).')
-    d = pd.read_csv(path)
+    d = pd.read_csv(path, **NA)
     d['label'] = d['emotion'].str.lower().map(M3ED_MAP)
     if d['label'].isna().any():
         raise ValueError(f"Émotions inconnues : {sorted(d.loc[d['label'].isna(), 'emotion'].unique())}")
@@ -127,19 +93,101 @@ def load_m3ed(data_dir: str):
     return {s: df[df['split'] == s].drop(columns='split').reset_index(drop=True) for s in ['train', 'dev', 'test']}
 
 
+def load_akace(data_dir: str):
+    """AkaCE (Sasu et al., 2025), fichier d'annotations du dépôt GitHub sasudavid/AkaCE.
+    Découpage : colonne `split` du fichier, qui garde chaque dialogue entier dans un seul découpage
+    (la colonne `split1` en coupe 34, ce qui ferait voir au test du contexte présent à l'entraînement).
+    On retire les 2 énoncés hors des 7 émotions (Frustration, Confusion), celui sans dialogue et les 5 sans texte.
+    Licence : usage non commercial, redistribution interdite, même sous forme transformée."""
+    os.makedirs(data_dir, exist_ok=True)
+    path = os.path.join(data_dir, 'akace.csv')
+    if not os.path.exists(path):
+        pd.read_csv(AKACE_URL, **NA).to_csv(path, index=False)
+    d = pd.read_csv(path, **NA)
+    d['label'] = d['Emotion'].astype(str).str.lower().map(M3ED_MAP)
+    d['order'] = np.arange(len(d))                            # ordre du fichier (chronologique dans chaque film)
+    d = d[d['label'].notna() & d['Dialogue ID'].notna() & d['Utterance'].notna()].copy()   # 5 énoncés sans texte
+    d['group'] = d['Movie ID'].astype(str) + '_' + d['Dialogue ID'].astype(int).astype(str)
+    df = pd.DataFrame({'uid': 'ak_' + d['order'].astype(str), 'group': d['group'], 'order': d['order'],
+                       'text': d['Utterance'].astype(str), 'speaker': d['Movie ID'].astype(str) + '/' + d['Speaker'].astype(str),
+                       'label': d['label'], 'split': d['split'].map({'train': 'train', 'val': 'dev', 'test': 'test'}),
+                       'start': d['start_seconds'], 'end': d['end_seconds'], 'movie': d['Movie ID']})
+    return {s: df[df['split'] == s].drop(columns='split').reset_index(drop=True) for s in ['train', 'dev', 'test']}
+
+
+def _csd_root(h5):
+    """Un fichier .csd (CMU Multimodal SDK) est un HDF5 : <racine>/data/<vidéo>/{features, intervals}."""
+    keys = [k for k in h5.keys()]
+    return h5[keys[0]]['data']
+
+
+def build_mosei_table(data_dir: str):
+    """Construit mosei.csv à partir des fichiers officiels du SDK CMU :
+    CMU_MOSEI_Labels.csd (7 colonnes : sentiment, happy, sad, anger, surprise, disgust, fear ; émotions de 0 à 3)
+    et CMU_MOSEI_TimestampedWords.csd (mots horodatés, pour retrouver le texte de chaque segment).
+    Conversion en une seule classe : neutre si aucune émotion, sinon l'émotion la plus forte ;
+    les segments où plusieurs émotions sont à égalité au maximum sont retirés (et comptés)."""
+    import h5py
+    folds = json.load(open(os.path.join(os.path.dirname(os.path.abspath(__file__)), 'mosei_folds.json')))
+    split_of = {v: s for s, vids in folds.items() for v in vids}
+    lab = h5py.File(os.path.join(data_dir, 'CMU_MOSEI_Labels.csd'), 'r')
+    wrd = h5py.File(os.path.join(data_dir, 'CMU_MOSEI_TimestampedWords.csd'), 'r')
+    L, W = _csd_root(lab), _csd_root(wrd)
+    rows, ties = [], 0
+    for vid in L.keys():
+        feats, iv = np.array(L[vid]['features']), np.array(L[vid]['intervals'])
+        if vid in W:
+            words = [w[0].decode('utf-8') if isinstance(w[0], bytes) else str(w[0]) for w in np.array(W[vid]['features'])]
+            wiv = np.array(W[vid]['intervals'])
+            mid = wiv.mean(1)
+        else:
+            words, mid = [], np.array([])
+        for i in np.argsort(iv[:, 0]):
+            emo = feats[i, 1:7]
+            if emo.max() <= 0:
+                label = 'neutral'
+            elif (emo == emo.max()).sum() > 1:
+                ties += 1
+                continue
+            else:
+                label = MOSEI_EMOTIONS[int(emo.argmax())]
+            sel = (mid >= iv[i, 0]) & (mid <= iv[i, 1])
+            text = ' '.join(w for w, s in zip(words, sel) if s and w != 'sp').strip()
+            rows.append({'uid': f'{vid}[{i}]', 'group': vid, 'order': int(i), 'start': float(iv[i, 0]),
+                         'end': float(iv[i, 1]), 'text': text, 'label': label, 'split': split_of.get(vid, 'none'),
+                         **{f'note_{e}': float(x) for e, x in zip(MOSEI_EMOTIONS, emo)}})
+    df = pd.DataFrame(rows)
+    n_empty = int((df['text'] == '').sum())
+    df = df[df['text'] != '']
+    df.to_csv(os.path.join(data_dir, 'mosei.csv'), index=False)
+    info = {'segments_gardes': len(df), 'egalites_retirees': ties, 'sans_texte_retires': n_empty,
+            'hors_decoupage': int((df['split'] == 'none').sum())}
+    json.dump(info, open(os.path.join(data_dir, 'mosei_conversion.json'), 'w'), indent=1)
+    return info
+
+
+def load_mosei(data_dir: str):
+    path = os.path.join(data_dir, 'mosei.csv')
+    if not os.path.exists(path):
+        if not os.path.exists(os.path.join(data_dir, 'CMU_MOSEI_Labels.csd')):
+            raise FileNotFoundError(f'{data_dir} : CMU_MOSEI_Labels.csd et CMU_MOSEI_TimestampedWords.csd '
+                                    'introuvables (voir la section MOSEI du notebook).')
+        build_mosei_table(data_dir)
+    d = pd.read_csv(path, **NA)
+    d['text'] = d['text'].astype(str)
+    d['split'] = d['split'].map({'train': 'train', 'valid': 'dev', 'test': 'test'})
+    d['speaker'] = d['group']                                 # une vidéo = un locuteur (monologue)
+    return {s: d[d['split'] == s].drop(columns='split').reset_index(drop=True) for s in ['train', 'dev', 'test']}
+
+
+LOADERS = {'meld': load_meld, 'm3ed': load_m3ed, 'akace': load_akace, 'mosei': load_mosei}
+
+
 def load_dataset(name: str, data_dir: str):
-    if name == 'meld_emotion':
-        return load_meld('emotion', data_dir)
-    if name == 'meld_sentiment':
-        return load_meld('sentiment', data_dir)
-    if name in ('mosi', 'chsims'):
-        return load_mmsa(name, data_dir)
-    if name == 'm3ed':
-        return load_m3ed(data_dir)
-    raise ValueError(name)
+    return LOADERS[name](data_dir)
 
 
-def class_table(splits: dict, labels: list):
+def class_table(splits: dict, labels: list = EMO7):
     """Effectifs et pourcentages par classe, pour chaque découpage, et rapport de déséquilibre du train."""
     t = pd.DataFrame({s: d['label'].value_counts().reindex(labels, fill_value=0) for s, d in splits.items()})
     t['% train'] = (100 * t['train'] / t['train'].sum()).round(1)
@@ -363,7 +411,7 @@ VARIANTS = {   # pondération, KL, agrégation
 # ---------------------------------------------------------------------------
 @dataclass
 class RunConfig:
-    dataset: str = 'meld_emotion'          # meld_emotion | meld_sentiment | mosi | chsims | m3ed
+    dataset: str = 'meld'                  # meld | m3ed | akace | mosei
     variant: str = 'S2'                    # S0 | S1 | S1h | S2  (frozen_lr : voir frozen_baseline)
     seed: int = 42
     model_id: str = 'google/gemma-3-4b-it'
@@ -419,7 +467,7 @@ def load_descriptions(path: str, which: Optional[str]):
 
 def prepare_data(cfg: RunConfig, data_dirs: dict, desc_paths: Optional[dict] = None):
     """Charge le jeu, construit les entrées, applique QUICK / n_train / exclusion d'un personnage."""
-    labels = LABELS_OF[TASK_OF[cfg.dataset]]
+    labels = EMO7
     splits = load_dataset(cfg.dataset, data_dirs[cfg.dataset])
     desc = load_descriptions(desc_paths[cfg.dataset], cfg.descriptions) if cfg.descriptions else None
     data = {s: build_inputs(d, labels, cfg.k_ctx, cfg.use_speaker, desc) for s, d in splits.items()}
@@ -582,9 +630,6 @@ def compute_metrics(df: pd.DataFrame, preds: np.ndarray, labels: list):
     maj = int(np.bincount(y, minlength=len(labels)).argmax())
     minority = y != maj
     r['absorption_majoritaire'] = float((preds[minority] == maj).mean()) if minority.any() else 0.0
-    if labels == SENT3:   # Acc-2 négatif / non négatif, comme DEVA (vérité : score continu s'il existe)
-        true_neg = (df['score01'].values < 0) if 'score01' in df else (y == 0)
-        r['acc2'] = float(((preds == 0) == true_neg).mean())
     return r
 
 
@@ -719,7 +764,7 @@ def run_experiment(cfg: RunConfig, out_dir: str, data_dirs: dict, desc_paths: Op
         res[split] = compute_metrics(data[split], preds, labels)
         if split == 'test':
             out = data['test'][['uid', 'group', 'text', 'y']].copy()
-            for c in ['speaker', 'score01', 'label_T', 'label_A', 'label_V']:
+            for c in ['speaker']:
                 if c in data['test']:
                     out[c] = data['test'][c].values
             out['vrai'] = [labels[i] for i in out['y']]
@@ -734,11 +779,8 @@ def run_experiment(cfg: RunConfig, out_dir: str, data_dirs: dict, desc_paths: Op
                 res['exemples_attention'] = [{'uid': ex['uid'], 'top_tokens': top_tokens(ex, labels)} for ex in att[:10]]
         log(f"[{name}] {split} : acc {res[split]['acc']:.3f} | wF1 {res[split]['wf1']:.3f} | mF1 {res[split]['mf1']:.3f}")
 
-    # transfert vers d'autres jeux (même espace d'étiquettes)
+    # transfert vers d'autres jeux (mêmes 7 émotions)
     for other in cfg.eval_on:
-        if LABELS_OF[TASK_OF[other]] != labels:
-            log(f'[{name}] transfert vers {other} ignoré : étiquettes différentes')
-            continue
         ocfg = RunConfig(**{**asdict(cfg), 'dataset': other, 'descriptions': None,
                             'exclude_speaker': None, 'n_train': None})
         odata, _ = prepare_data(ocfg, data_dirs, desc_paths)
@@ -761,6 +803,39 @@ def run_experiment(cfg: RunConfig, out_dir: str, data_dirs: dict, desc_paths: Op
     return res
 
 
+def evaluate_saved(run_name: str, other: str, out_dir: str, data_dirs: dict, model_bundle, log=print):
+    """Transfert : évalue un run déjà entraîné (gardé avec keep_adapter=True) sur le test d'un autre jeu.
+    Le résultat est ajouté à son metrics.json sous la clé 'transfert_<jeu>'."""
+    from peft import set_peft_model_state_dict
+    from safetensors.torch import load_file
+    run_dir = os.path.join(out_dir, 'runs', run_name)
+    res_path = os.path.join(run_dir, 'metrics.json')
+    res = json.load(open(res_path))
+    key = f'transfert_{other}'
+    if key in res:
+        return res[key]
+    if not os.path.exists(os.path.join(run_dir, 'lora')):
+        raise FileNotFoundError(f'{run_name} : poids non gardés (keep_adapter=False), transfert impossible.')
+    cfg = RunConfig(**res['config'])
+    model, tok, hidden = model_bundle
+    device = model.get_input_embeddings().weight.device
+    set_peft_model_state_dict(model, load_file(os.path.join(run_dir, 'lora', 'adapter_model.safetensors')))
+    head = ClassifierHead(VARIANTS[cfg.variant]['pooling'], hidden, len(EMO7)).to(device)
+    head.load_state_dict(torch.load(os.path.join(run_dir, 'head.pt'), map_location=device))
+    ocfg = RunConfig(**{**asdict(cfg), 'dataset': other, 'descriptions': None, 'exclude_speaker': None,
+                        'n_train': None, 'use_speaker': False})
+    odata, labels = prepare_data(ocfg, data_dirs)
+    probs, _ = predict(model, tok, head, odata['test'], cfg.max_len, device)
+    preds = probs.argmax(1)
+    res[key] = compute_metrics(odata['test'], preds, labels)
+    out = odata['test'][['uid', 'label']].copy()
+    out['predit'] = [labels[i] for i in preds]
+    out.to_csv(os.path.join(run_dir, f'predictions_{other}.csv'), index=False)
+    json.dump(_jsonable(res), open(res_path, 'w'), indent=1, ensure_ascii=False)
+    log(f"[{run_name}] transfert -> {other} : acc {res[key]['acc']:.3f} | mF1 {res[key]['mf1']:.3f}")
+    return res[key]
+
+
 # ---------------------------------------------------------------------------
 # Agrégation des runs (moyenne ± écart-type sur les graines)
 # ---------------------------------------------------------------------------
@@ -778,7 +853,7 @@ def collect_runs(out_dir: str):
         for split in ['test']:
             if split not in r:
                 continue
-            for m in ['acc', 'wf1', 'mf1', 'acc2', 'absorption_majoritaire']:
+            for m in ['acc', 'wf1', 'mf1', 'absorption_majoritaire']:
                 if m in r[split]:
                     row[m] = r[split][m]
         if 'dev' in r:

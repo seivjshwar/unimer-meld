@@ -18,7 +18,7 @@ Projet réalisé dans le cadre du cours de Deep Learning (ING5, semestre 9).
 6. [Analyse exploratoire des données](#analyse-exploratoire-des-données)
 7. [Analyse des erreurs](#analyse-des-erreurs)
 8. [Limites et pistes d'amélioration](#limites-et-pistes-damélioration)
-9. [Phase 2 (en cours) : équilibre des classes et données jouées](#phase-2-en-cours--équilibre-des-classes-et-données-jouées)
+9. [Phase 2 (en cours) : équilibre des classes et émotions jouées](#phase-2-en-cours--équilibre-des-classes-et-émotions-jouées)
 10. [Reproduire les résultats](#reproduire-les-résultats)
 11. [Structure du dépôt](#structure-du-dépôt)
 12. [Données, licences et références](#données-licences-et-références)
@@ -268,16 +268,19 @@ Les dialogues comptent 9 répliques en médiane. Avec 8 répliques de contexte, 
 
 ---
 
-## Phase 2 (en cours) : équilibre des classes et données jouées
+## Phase 2 (en cours) : équilibre des classes et émotions jouées
 
 La phase 2 élargit le projet à deux questions, détaillées dans [`docs/PROTOCOLE.md`](docs/PROTOCOLE.md) :
 
-1. **L'équilibrage aide-t-il, et autant d'un jeu de données à l'autre ?** Perte pondérée, puis pooling par prototypes de classe (S0, S1, S1h, S2), sur MELD, CMU-MOSI, CH-SIMS et M3ED, avec 3 graines.
-2. **Est-il pertinent d'analyser le sentiment sur des acteurs ?** Transfert entre données jouées (MELD, CH-SIMS) et spontanées (CMU-MOSI), dépendance au personnage, apport des descriptions de la voix et du visage à la manière de DEVA (Wu et al., AAAI 2025).
+Même tâche partout : **7 émotions**, sur MELD (anglais), M3ED (chinois), AkaCE (akan), tous trois joués, et CMU-MOSEI (anglais, spontané).
+
+1. **L'équilibrage aide-t-il, et autant d'un jeu de données à l'autre ?** Perte pondérée, puis pooling par prototypes de classe (S0, S1, S1h, S2), avec 3 graines.
+2. **Est-il pertinent de reconnaître les émotions sur des acteurs ?** Transfert entre MELD (joué) et MOSEI (spontané), dépendance au personnage, apport des descriptions de la voix et du visage à la manière de DEVA (Wu et al., AAAI 2025).
 
 | Fichier | Rôle |
 |---|---|
 | `src/unimer_lib.py` | code commun : données, LoRA, agrégations (moyenne, une tête, prototypes), perte, entraînement avec reprise, métriques |
+| `src/mosei_folds.json` | découpage standard de CMU-MOSEI (identifiants de vidéos, SDK CMU) |
 | `src/deva_descriptions.py` | descriptions textuelles de la voix (openSMILE) et du visage (OpenFace) |
 | `notebooks/UniMER_equilibre_colab.ipynb` | entraînements sur Google Colab (GPU L4), par lots |
 | `notebooks/DEVA_descriptions_colab.ipynb` | extraction des descriptions (Colab, CPU) |
@@ -318,6 +321,7 @@ Pour utiliser le modèle entraîné sans le réentraîner, voir [`model/README.m
 │   └── PROTOCOLE.md                  # plan d'expériences de la phase 2
 ├── src/
 │   ├── unimer_lib.py                 # code commun de la phase 2
+│   ├── mosei_folds.json              # découpage standard de CMU-MOSEI
 │   └── deva_descriptions.py          # descriptions de la voix et du visage (DEVA)
 ├── notebooks/
 │   ├── TP_UniMER_MELD_local.ipynb   # phase 1 : notebook complet, exécuté, avec ses sorties
@@ -342,6 +346,9 @@ Les adaptateurs LoRA (477 Mo) sont publiés sur Hugging Face : [seivd/gemma3-4b-
 
 - **MELD** : Poria et al., *MELD: A Multimodal Multi-Party Dataset for Emotion Recognition in Conversations*, ACL 2019. Distribué sous licence GPL-3.0. Les fichiers de données ne sont pas inclus dans ce dépôt : le notebook les télécharge depuis le dépôt officiel.
 - **Âges des personnages** : estimations courantes de l'âge des personnages de *Friends* au premier épisode, et dates de naissance publiques des acteurs. Ces valeurs ne font pas partie de MELD.
+- **AkaCE** : Sasu et al., *Akan Cinematic Emotions (ACE)*, Findings of ACL 2025. Usage non commercial, redistribution interdite : ce dépôt n'en contient aucune donnée, seulement des scores agrégés.
+- **CMU-MOSEI** : Bagher Zadeh et al., ACL 2018. Annotations récupérées depuis un miroir des fichiers du SDK CMU, les liens officiels étant hors service.
+- **DEVA** : Wu et al., *Enriching Multimodal Sentiment Analysis through Textual Emotional Descriptions of Visual-Audio Content*, AAAI 2025.
 - **Gemma 3** : modèle de Google, utilisé selon les conditions d'utilisation de Gemma.
 - **UniMER** : Qin & Anastasiu, *UniMER: Multilingual Multimodal Emotion Recognition with Prototype-Guided Attention Pooling*, EMNLP 2026.
 - **Poids par nombre effectif d'exemples** : Cui et al., *Class-Balanced Loss Based on Effective Number of Samples*, CVPR 2019.
