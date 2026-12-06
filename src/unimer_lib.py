@@ -173,6 +173,26 @@ def build_mosei_table(data_dir: str):
     return info
 
 
+MOSEI_MIRROR = 'reeha-parkar/cmu-mosei-comp-seq'      # miroir Hugging Face des fichiers .csd (liens officiels hors service)
+
+
+def download_mosei(data_dir: str):
+    """Télécharge les deux fichiers d'annotations de CMU-MOSEI depuis le miroir, puis construit mosei.csv."""
+    from huggingface_hub import hf_hub_download, list_repo_files
+    os.makedirs(data_dir, exist_ok=True)
+    files = list_repo_files(MOSEI_MIRROR, repo_type='dataset')
+    for want in ['CMU_MOSEI_Labels.csd', 'CMU_MOSEI_TimestampedWords.csd']:
+        dest = os.path.join(data_dir, want)
+        if not os.path.exists(dest):
+            src = [f for f in files if f.endswith(want)]
+            if not src:
+                raise FileNotFoundError(f'{want} absent du miroir {MOSEI_MIRROR}')
+            shutil.copy(hf_hub_download(MOSEI_MIRROR, src[0], repo_type='dataset'), dest)
+    if not os.path.exists(os.path.join(data_dir, 'mosei.csv')):
+        return build_mosei_table(data_dir)
+    return json.load(open(os.path.join(data_dir, 'mosei_conversion.json')))
+
+
 def load_mosei(data_dir: str):
     path = os.path.join(data_dir, 'mosei.csv')
     if not os.path.exists(path):
@@ -253,10 +273,11 @@ def detect_hardware(verbose=True):
 
 
 LORA_TARGETS = r'(?!.*vision_tower).*\.(q_proj|k_proj|v_proj|o_proj|gate_proj|up_proj|down_proj)'
+LORA_TARGETS_ATTN = r'(?!.*vision_tower).*\.(q_proj|k_proj|v_proj|o_proj)'      # étape 4 de l'énoncé
 
 
 def load_model(model_id: str, hw: dict, lora_r=64, lora_alpha=128, targets=LORA_TARGETS, grad_ckpt=None,
-               attn='sdpa'):
+               attn='sdpa', quantize=None):
     """Gemma 3 gelé + adaptateurs LoRA. Renvoie (modèle peft, tokenizer, taille cachée)."""
     import transformers
     from transformers import AutoModel, AutoTokenizer
@@ -271,14 +292,15 @@ def load_model(model_id: str, hw: dict, lora_r=64, lora_alpha=128, targets=LORA_
     new_api = tuple(int(x) for x in transformers.__version__.split('.')[:2]) >= (4, 56)
     kw = {('dtype' if new_api else 'torch_dtype'): hw['dtype'], 'attn_implementation': attn}
     grad_ckpt = hw.get('grad_ckpt', True) if grad_ckpt is None else grad_ckpt
-    if hw['backend'] == 'cuda':
+    quantize = hw['backend'] == 'cuda' if quantize is None else quantize
+    if hw['backend'] == 'cuda' and quantize:
         from transformers import BitsAndBytesConfig
         kw['quantization_config'] = BitsAndBytesConfig(load_in_4bit=True, bnb_4bit_quant_type='nf4',
                                                        bnb_4bit_compute_dtype=hw['dtype'])
         kw['device_map'] = 'auto'
     base = AutoModel.from_pretrained(model_id, **kw)
-    if hw['backend'] == 'mps':
-        base = base.to('mps')
+    if hw['backend'] == 'mps' or (hw['backend'] == 'cuda' and not quantize):
+        base = base.to(hw['backend'])
     base.config.use_cache = False
     if grad_ckpt:
         base.gradient_checkpointing_enable(gradient_checkpointing_kwargs={'use_reentrant': False})
@@ -287,6 +309,23 @@ def load_model(model_id: str, hw: dict, lora_r=64, lora_alpha=128, targets=LORA_
                                             bias='none', target_modules=targets))
     hidden = getattr(base.config, 'text_config', base.config).hidden_size
     return model, tok, hidden
+
+
+_BUNDLE = {}
+
+
+def model_for(cfg, hw):
+    """Charge le modèle correspondant à la config (modèle, LoRA, compression), ou réutilise celui déjà
+    chargé s'il correspond : un seul modèle en mémoire à la fois."""
+    key = (cfg.model_id, cfg.lora_r, cfg.lora_alpha, cfg.lora_scope, cfg.quantize)
+    if key not in _BUNDLE:
+        _BUNDLE.clear(); gc.collect()
+        if torch.cuda.is_available():
+            torch.cuda.empty_cache()
+        _BUNDLE[key] = load_model(cfg.model_id, hw, cfg.lora_r, cfg.lora_alpha,
+                                  LORA_TARGETS_ATTN if cfg.lora_scope == 'attn' else LORA_TARGETS,
+                                  quantize=cfg.quantize)
+    return _BUNDLE[key]
 
 
 def reset_lora(model, seed):
@@ -436,6 +475,11 @@ class RunConfig:
     descriptions: Optional[str] = None     # None | 'aed' | 'ved' | 'aed+ved'
     exclude_speaker: Optional[str] = None  # MELD : retirer un personnage du train (expérience Q2-2b)
     eval_on: list = field(default_factory=list)   # transfert : autres jeux évalués avec le même modèle
+    lora_r: int = 64
+    lora_alpha: int = 128
+    lora_scope: str = 'all'                # 'all' (attention + couches denses, article) | 'attn' (q, k, v, o : énoncé)
+    quantize: Optional[bool] = None        # None : 4 bits sur GPU NVIDIA
+    n_dev: Optional[int] = None            # sous-échantillon de validation (None = tout)
     max_len: int = 512
     batch: Optional[int] = None            # None : choisi selon le GPU (8 sur L4, 4 sur T4, 2 sur Mac)
     effective_batch: int = 48              # lot effectif, comme l'article ; accumulation = 48 / batch
@@ -481,6 +525,15 @@ def load_descriptions(path: str, which: Optional[str]):
     return {uid: ' '.join(str(d.at[uid, p]) for p in parts) for uid in d.index}
 
 
+def stratified_subset(df, n, seed=42):
+    """Sous-ensemble de n exemples qui garde les proportions de chaque émotion (au moins 1 par classe présente)."""
+    if n >= len(df):
+        return df.reset_index(drop=True)
+    frac = n / len(df)
+    parts = [g.sample(n=max(1, round(len(g) * frac)), random_state=seed) for _, g in df.groupby('label')]
+    return pd.concat(parts).sample(frac=1, random_state=seed).reset_index(drop=True)
+
+
 def prepare_data(cfg: RunConfig, data_dirs: dict, desc_paths: Optional[dict] = None):
     """Charge le jeu, construit les entrées, applique QUICK / n_train / exclusion d'un personnage."""
     labels = EMO7
@@ -489,9 +542,12 @@ def prepare_data(cfg: RunConfig, data_dirs: dict, desc_paths: Optional[dict] = N
     data = {s: build_inputs(d, labels, cfg.k_ctx, cfg.use_speaker, desc) for s, d in splits.items()}
     if cfg.exclude_speaker:
         data['train'] = data['train'][data['train']['speaker'] != cfg.exclude_speaker].reset_index(drop=True)
+    # sous-ensembles tirés avec une graine FIXE (42), stratifiés : même sous-ensemble pour toutes les graines
+    # d'entraînement, et répartition naturelle des émotions conservée (étape 1 de l'énoncé)
     if cfg.n_train:
-        data['train'] = data['train'].sample(n=min(cfg.n_train, len(data['train'])),
-                                             random_state=cfg.seed).reset_index(drop=True)
+        data['train'] = stratified_subset(data['train'], cfg.n_train)
+    if cfg.n_dev:
+        data['dev'] = stratified_subset(data['dev'], cfg.n_dev)
     if cfg.quick:
         data['train'] = data['train'].sample(n=min(60, len(data['train'])), random_state=cfg.seed).reset_index(drop=True)
         for s in ['dev', 'test']:
@@ -780,11 +836,8 @@ def run_experiment(cfg: RunConfig, out_dir: str, data_dirs: dict, desc_paths: Op
     data, labels = prepare_data(cfg, data_dirs, desc_paths)
     log(f'[{name}] train {len(data["train"])} | dev {len(data["dev"])} | test {len(data["test"])}')
 
-    if model_bundle is not None:
-        model, tok, hidden = model_bundle
-        reset_lora(model, cfg.seed)              # chaque run repart de LoRA neuf (B = 0)
-    else:
-        model, tok, hidden = load_model(cfg.model_id, hw)
+    model, tok, hidden = model_bundle if model_bundle is not None else model_for(cfg, hw)
+    reset_lora(model, cfg.seed)                  # chaque run repart de LoRA neuf (B = 0)
     device = model.get_input_embeddings().weight.device
     set_seed(cfg.seed)
     head = ClassifierHead(VARIANTS[cfg.variant]['pooling'], hidden, len(labels)).to(device)
@@ -835,11 +888,6 @@ def run_experiment(cfg: RunConfig, out_dir: str, data_dirs: dict, desc_paths: Op
     json.dump(_jsonable(res), open(res_path, 'w'), indent=1, ensure_ascii=False)
     if os.path.exists(ckpt_dir):
         shutil.rmtree(ckpt_dir)                  # le run est fini : on libère la place sur le Drive
-    if model_bundle is None:
-        del model
-        gc.collect()
-        if torch.cuda.is_available():
-            torch.cuda.empty_cache()
     return res
 
 
@@ -887,50 +935,78 @@ LOO_SPEAKERS = ['Ross', 'Phoebe']
 
 
 def make_plan(model_id='google/gemma-3-4b-it', best='S2', quick=False):
-    """Lots de runs, par ordre de priorité. Machine conseillée entre crochets.
+    """Lots de runs, par ordre de priorité.
+
+    Lots « P_ » : échelle de l'énoncé (Gemma-3-270M, 800 énoncés d'entraînement, contexte de 3,
+    LoRA r = 8 sur q, k, v, o). Ils tournent en peu de temps sur n'importe quel GPU, même un T4.
+    Lots « A_ » à « E_ » : échelle de l'article (Gemma-3-4B sur les jeux complets) ; demandent un L4 ou un A100.
     Les runs « best » de MELD et MOSEI gardent leurs poids LoRA (transfert sans réentraîner)."""
     def cfg(dataset, variant=best, seed=42, **kw):
         keep = (variant == best and dataset in ('meld', 'mosei') and not kw.get('descriptions')
                 and not kw.get('use_speaker') and not kw.get('exclude_speaker'))
         return RunConfig(dataset=dataset, variant=variant, seed=seed, model_id=model_id, epochs=EPOCHS[dataset],
-                         n_train=N_TRAIN_CAP.get(dataset), keep_adapter=keep, quick=quick, **kw)
+                         n_train=N_TRAIN_CAP.get(dataset), keep_adapter=keep, **{'quick': quick, **kw})
+
+    def petit(dataset, variant=best, seed=42, **kw):
+        keep = (variant == best and dataset in ('meld', 'mosei')
+                and not kw.get('use_speaker') and not kw.get('exclude_speaker'))
+        return RunConfig(dataset=dataset, variant=variant, seed=seed, model_id=SMALL['model_id'],
+                         k_ctx=3, lora_r=8, lora_alpha=16, lora_scope='attn', quantize=False,
+                         n_train=SMALL['n_train'], n_dev=SMALL['n_dev'], epochs=SMALL['epochs'],
+                         effective_batch=SMALL['effective_batch'], lr=SMALL['lr'], save_every=1000,
+                         keep_adapter=keep, **{'quick': quick, 'tag': 'petit', **kw})
+
     others = [v for v in ['S2', 'S1h'] if v != best] + [best]
     return {
         'test': [RunConfig(dataset='meld', variant='S2', model_id=model_id, quick=True)],
-        # [Colab] énoncé : S2 et S1h sur 3 graines, S1 et S0 sur une graine, + référence gelée
+        'test_petit': [petit('meld', 'S2', quick=True)],
+        # ---- échelle de l'énoncé (Gemma-3-270M) ----
+        # énoncé : référence gelée + S0, S1, S1h, S2 sur 3 graines (MELD)
+        'P_enonce': [petit('meld', v, s) for s in SEEDS for v in ['S2', 'S1h', 'S1', 'S0']],
+        # Q1 : mêmes variantes sur AkaCE (25:1) et MOSEI (spontané)
+        'P_equilibre': [petit(d, v, s) for d in ['akace', 'mosei'] for s in SEEDS for v in ['S2', 'S1', 'S0']],
+        # Q2 : nom du locuteur, personnages retirés, puis transfert MELD <-> MOSEI
+        'P_acteurs': [petit('meld', best, s, use_speaker=True) for s in SEEDS]
+                   + [petit('meld', best, s, exclude_speaker=p) for p in LOO_SPEAKERS for s in SEEDS],
+        # ---- échelle de l'article (Gemma-3-4B, L4 ou A100) ----
         'A_meld': [cfg('meld', v, s) for s in SEEDS for v in others] + [cfg('meld', 'S1', 42), cfg('meld', 'S0', 42)],
-        # [Colab] MOSEI plafonné, même machine que MELD pour le transfert
         'B_mosei': [cfg('mosei', best, s) for s in SEEDS] + [cfg('mosei', 'S1', 42)],
-        # [Colab] personnages (le transfert MELD <-> MOSEI est fait à la fin de ce lot)
         'C_acteurs': [cfg('meld', best, 42, use_speaker=True)] + [cfg('meld', best, 42, exclude_speaker=p) for p in LOO_SPEAKERS],
-        # [Kaggle] AkaCE : équilibre sur un jeu très déséquilibré
         'D_akace': [cfg('akace', v, s) for s in SEEDS for v in ['S1', best]] + [cfg('akace', 'S0', 42)],
-        # [optionnel] M3ED plafonné, et descriptions de la voix (AED) sur AkaCE
         'E_option': [cfg('m3ed', v, 42) for v in ['S1', best]] + [cfg('akace', best, 42, descriptions='aed')],
     }
 
 
-def run_lot(lot, plan, out_dir, data_dirs, desc_paths, hw, model_bundle, part=0, parts=1, log=print):
-    """Lance les runs d'un lot ; avec parts > 1, ne lance que la part `part` (un processus par GPU)."""
+SMALL = dict(model_id='google/gemma-3-270m-it', n_train=800, n_dev=300, epochs=5, effective_batch=16, lr=2e-4)
+FROZEN_IN = {'A_meld': 'A_meld', 'P_enonce': 'P_enonce'}               # lots qui lancent aussi la référence gelée
+TRANSFER_FROM = {'C_acteurs': ['A_meld', 'B_mosei'], 'P_acteurs': ['P_enonce', 'P_equilibre']}
+
+
+def run_lot(lot, plan, out_dir, data_dirs, desc_paths, hw, model_bundle=None, part=0, parts=1, log=print):
+    """Lance les runs d'un lot ; avec parts > 1, ne lance que la part `part` (un processus par GPU).
+    Le modèle est chargé selon la config des runs (et réutilisé tant qu'il correspond)."""
     runs = plan[lot][part::parts]
-    if lot == 'A_meld' and part == 0:
-        run_frozen_baseline(RunConfig(**{**asdict(plan[lot][0]), 'variant': 'S0'}), out_dir, data_dirs, model_bundle, log)
+    if lot in FROZEN_IN and part == 0:
+        first = plan[lot][0]
+        run_frozen_baseline(RunConfig(**{**asdict(first), 'variant': 'S0'}), out_dir, data_dirs,
+                            model_for(first, hw), log)
     for c in runs:
         try:
             load_dataset(c.dataset, data_dirs[c.dataset])
-        except FileNotFoundError as e:
+        except FileNotFoundError:
             log(f'{c.name()} : sauté, données absentes'); continue
         if c.descriptions and not os.path.exists((desc_paths or {}).get(c.dataset, '')):
             log(f'{c.name()} : sauté, descriptions absentes'); continue
         t0 = time.time()
-        run_experiment(c, out_dir, data_dirs, desc_paths, hw, model_bundle=model_bundle, log=log)
+        run_experiment(c, out_dir, data_dirs, desc_paths, hw, model_bundle=model_for(c, hw), log=log)
         log(f'  -> {(time.time() - t0) / 60:.1f} min')
-    if lot == 'C_acteurs' and part == 0:
-        best = plan['C_acteurs'][0].variant
+    if lot in TRANSFER_FROM and part == 0:
+        best = plan[lot][0].variant
+        sources = [x for l in TRANSFER_FROM[lot] for x in plan[l]]
         for tr, te in TRANSFERT:
-            for c in [x for x in plan['A_meld'] + plan['B_mosei'] if x.dataset == tr and x.variant == best]:
+            for c in [x for x in sources if x.dataset == tr and x.variant == best]:
                 if os.path.exists(os.path.join(out_dir, 'runs', c.name(), 'lora')):
-                    evaluate_saved(c.name(), te, out_dir, data_dirs, model_bundle, log)
+                    evaluate_saved(c.name(), te, out_dir, data_dirs, model_for(c, hw), log)
                 else:
                     log(f'{c.name()} -> {te} : sauté (run absent ou poids non gardés)')
 
@@ -948,7 +1024,8 @@ def collect_runs(out_dir: str):
         c = r['config']
         row = {'run': name, 'dataset': c['dataset'], 'variant': c['variant'], 'seed': c['seed'],
                'descriptions': c['descriptions'] or 'texte', 'speaker': c['use_speaker'],
-               'sans': c['exclude_speaker'] or '', 'quick': c['quick']}
+               'sans': c['exclude_speaker'] or '', 'quick': c['quick'],
+               'echelle': 'enonce' if c.get('tag') == 'petit' else 'article'}
         for split in ['test']:
             if split not in r:
                 continue
@@ -964,7 +1041,7 @@ def collect_runs(out_dir: str):
     return pd.DataFrame(rows)
 
 
-def summarize(runs: pd.DataFrame, by=('dataset', 'variant', 'descriptions', 'speaker', 'sans'),
+def summarize(runs: pd.DataFrame, by=('echelle', 'dataset', 'variant', 'descriptions', 'speaker', 'sans'),
               metrics=('acc', 'wf1', 'mf1')):
     runs = runs[~runs['quick']]
     metrics = [m for m in metrics if m in runs]

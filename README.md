@@ -272,7 +272,7 @@ Les dialogues comptent 9 répliques en médiane. Avec 8 répliques de contexte, 
 
 La phase 2 élargit le projet à deux questions, détaillées dans [`docs/PROTOCOLE.md`](docs/PROTOCOLE.md) :
 
-Même tâche partout : **7 émotions**, sur MELD (anglais), M3ED (chinois), AkaCE (akan), tous trois joués, et CMU-MOSEI (anglais, spontané).
+Le projet tourne à deux échelles : celle de l'énoncé (Gemma-3-270M, 800 énoncés d'entraînement, tourne sur un T4) et celle de l'article (Gemma-3-4B, jeux complets, A100 ou L4). Même tâche partout : **7 émotions**, sur MELD (anglais), M3ED (chinois), AkaCE (akan), tous trois joués, et CMU-MOSEI (anglais, spontané).
 
 1. **L'équilibrage aide-t-il, et autant d'un jeu de données à l'autre ?** Perte pondérée, puis pooling par prototypes de classe (S0, S1, S1h, S2), avec 3 graines.
 2. **Est-il pertinent de reconnaître les émotions sur des acteurs ?** Transfert entre MELD (joué) et MOSEI (spontané), dépendance au personnage, apport des descriptions de la voix et du visage à la manière de DEVA (Wu et al., AAAI 2025).

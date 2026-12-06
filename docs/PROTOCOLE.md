@@ -29,7 +29,22 @@ MELD, M3ED et AkaCE sont joués : les émotions sont écrites dans un script et 
 
 **Contexte.** Les 8 énoncés précédents du même dialogue (MELD, M3ED, AkaCE) ou les 8 segments précédents de la même vidéo (MOSEI). Le même k pour tous les jeux, pour que les comparaisons entre jeux ne dépendent pas de ce choix (l'article utilise 40, 20 et 2).
 
-## 3. Modèle commun
+## 3. Deux échelles
+
+Faute de GPU A100 ou L4 disponible sur Colab, le projet est mené d'abord **à l'échelle de l'énoncé**, qui tourne sur n'importe quel GPU (T4 compris) :
+
+| | Échelle de l'énoncé (lots `P_`) | Échelle de l'article (lots `A_` à `E_`) |
+|---|---|---|
+| Modèle | Gemma-3-270M-it, gelé, sans compression | Gemma-3-4B-it, gelé, 4 bits |
+| LoRA | r = 8, α = 16, sur q, k, v, o | r = 64, α = 128, attention et couches denses |
+| Contexte | 3 énoncés | 8 énoncés |
+| Entraînement | 800 énoncés (graine 42, stratifié), 5 époques, lot effectif 16, lr LoRA 2e-4 | jeu complet (MOSEI et M3ED plafonnés à 5 000), 1 à 3 époques, lot effectif 48, lr 5e-5 |
+| Validation / test | 300 énoncés / test complet | complets |
+| Graines | 3 pour toutes les variantes | 3 pour S2 et S1h, 1 pour S0 et S1 (MELD) |
+
+À l'échelle de l'énoncé, 800 énoncés font peu de mises à jour par époque : d'où 5 époques, un lot effectif de 16 et un taux d'apprentissage plus élevé pour LoRA (2e-4, valeur courante pour un rang de 8). Le test reste complet : il ne coûte presque rien avec un modèle de cette taille, et un test de 200 énoncés laisserait 5 à 10 exemples pour les émotions rares, trop peu pour une macro-F1 fiable. L'échelle de l'article reste en option, si un A100 ou un L4 se libère.
+
+## 3 bis. Modèle commun (échelle de l'article)
 
 Gemma-3-4B-it gelé, LoRA r = 64, α = 128 sur l'attention et les couches denses, quantifié en 4 bits sur GPU (Colab L4). Entrée : `[CTX] contexte [UTT] énoncé [MMS] descriptions [SEP]` (le bloc `[MMS]` n'apparaît que si des descriptions sont utilisées).
 
@@ -72,7 +87,11 @@ Toutes les variantes LoRA gardent le lissage des étiquettes (0,15). Hyperparam�
 - Accuracy, F1 pondéré, F1 macro, F1 par classe, matrice de confusion, part des énoncés non neutres prédits neutres (« absorption »).
 - 3 graines (42, 123, 456), moyenne ± écart-type. Le test n'est évalué qu'une fois par run ; la variante retenue pour Q2 est choisie sur la macro-F1 de **validation** de MELD.
 
-## 7. Plan sur 4 jours
+## 7. Plan
+
+**Échelle de l'énoncé (prioritaire)** : `test_petit`, puis `P_enonce` (MELD : référence gelée, S0, S1, S1h, S2 sur 3 graines), `P_equilibre` (AkaCE et MOSEI : S0, S1, S2 sur 3 graines), `P_acteurs` (nom du locuteur, Ross puis Phoebe retirés, 3 graines ; transfert MELD ↔ MOSEI).
+
+**Échelle de l'article (si un A100 ou un L4 est disponible)** :
 
 | Lot | Machine | Contenu |
 |---|---|---|

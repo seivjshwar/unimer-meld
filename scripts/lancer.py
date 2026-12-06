@@ -25,6 +25,7 @@ def main():
     ap.add_argument('--part', type=int, default=0)
     ap.add_argument('--parts', type=int, default=1)
     ap.add_argument('--quick', action='store_true', help='runs très courts, pour tester')
+    ap.add_argument('--mosei', action='store_true', help='télécharger d\'abord les annotations de CMU-MOSEI')
     a = ap.parse_args()
 
     stamp = lambda: time.strftime('%H:%M:%S')
@@ -34,11 +35,12 @@ def main():
     out = os.path.join(a.racine, 'sorties')
     os.makedirs(out, exist_ok=True)
 
+    if a.mosei:
+        log('MOSEI :', U.download_mosei(data_dirs['mosei']))
     hw = U.detect_hardware()
     plan = U.make_plan(a.model, a.best, quick=a.quick)
-    bundle = U.load_model(a.model, hw)
     log(f"lot {a.lot} : {len(plan[a.lot][a.part::a.parts])} runs pour cette part")
-    U.run_lot(a.lot, plan, out, data_dirs, desc_paths, hw, bundle, a.part, a.parts, log)
+    U.run_lot(a.lot, plan, out, data_dirs, desc_paths, hw, None, a.part, a.parts, log)
     log('terminé')
 
 
