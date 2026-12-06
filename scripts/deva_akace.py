@@ -102,12 +102,12 @@ def main():
     ap.add_argument('--workers', type=int, default=max(1, (os.cpu_count() or 2) - 4))
     a = ap.parse_args()
 
+    ensure_tools()                       # avant les imports : gdown et openSMILE peuvent manquer
     import gdown
     import pandas as pd
     import unimer_lib as U
     import deva_descriptions as D
 
-    ensure_tools()
     data_dir = os.path.join(a.racine, 'data', 'akace')
     splits = U.load_dataset('akace', data_dir)
     utts = pd.concat(splits.values(), ignore_index=True)
