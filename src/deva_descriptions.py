@@ -60,11 +60,12 @@ def aed_texts(feats: pd.DataFrame, train_uids) -> pd.Series:
     """feats : index uid, colonnes pitch / loudness / jitter / shimmer.
     Renvoie « The speaker made such a tone: high pitch, normal loudness, ... » pour chaque uid."""
     train = feats.loc[feats.index.isin(set(train_uids))]
+    cols = [c for c in LLD if c in feats]          # MOSEI : hauteur et intensité seulement
     levels = {}
-    for c in LLD:
+    for c in cols:
         q1, q2 = train[c].quantile([1 / 3, 2 / 3])
         levels[c] = pd.cut(feats[c], [-np.inf, q1, q2, np.inf], labels=['low', 'normal', 'high']).astype(str)
-    order = ['pitch', 'loudness', 'jitter', 'shimmer']
+    order = [c for c in ['pitch', 'loudness', 'jitter', 'shimmer'] if c in cols]
     def phrase(uid):
         parts = [f'{levels[c][uid]} {c}' for c in order if levels[c][uid] != 'nan']
         return 'The speaker made such a tone: ' + (', '.join(parts) if parts else 'no voice detected') + '.'

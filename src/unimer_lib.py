@@ -987,6 +987,17 @@ def make_plan(model_id='google/gemma-3-4b-it', best='S2', quick=False):
         # [après scripts/deva_audio.py] DEVA, description de la voix : MELD texte + voix, 3 graines
         # (à comparer aux runs texte seul de A_meld, même variante et mêmes graines)
         'E_deva': [cfg('meld', best, s, descriptions='aed') for s in SEEDS],
+        # ---- compléments (nuit du 6 décembre) ----
+        # Q1 : S0 sur M3ED et MOSEI, puis S1 sur 3 graines ; Q2 : expériences sur les personnages sur 3 graines
+        'F_complements': [cfg(d, 'S0', 42) for d in ['mosei', 'm3ed']]
+                         + [cfg(d, 'S1', s) for d in ['mosei', 'm3ed'] for s in SEEDS[1:]]
+                         + [cfg('meld', best, s, exclude_speaker=p) for p in LOO_SPEAKERS for s in SEEDS[1:]]
+                         + [cfg('meld', best, s, use_speaker=True) for s in SEEDS[1:]],
+        # [après scripts/deva_akace.py] AkaCE (joué) : texte + voix, 3 graines
+        'H_deva_akace': [cfg('akace', best, s, descriptions='aed') for s in SEEDS],
+        # [après scripts/deva_mosei.py] MOSEI (spontané) : texte + voix + visage sur 3 graines, puis voix seule et visage seul
+        'G_deva_mosei': [cfg('mosei', best, s, descriptions='aed+ved') for s in SEEDS]
+                        + [cfg('mosei', best, 42, descriptions=d) for d in ['ved', 'aed']],
     }
 
 
