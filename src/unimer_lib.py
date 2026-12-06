@@ -52,13 +52,20 @@ MOSEI_EMOTIONS = ['joy', 'sadness', 'anger', 'surprise', 'disgust', 'fear']   # 
 #   uid (identifiant unique), group (dialogue ou vidéo), order (position), text, label (une des 7 émotions),
 #   et speaker quand le jeu le fournit.
 # ---------------------------------------------------------------------------
+def _save_atomic(df, path):
+    """Écrit un CSV via un fichier temporaire : deux processus (un par GPU) ne peuvent pas le corrompre."""
+    tmp = f'{path}.{os.getpid()}.tmp'
+    df.to_csv(tmp, index=False)
+    os.replace(tmp, path)
+
+
 def load_meld(data_dir: str):
     out = {}
     os.makedirs(data_dir, exist_ok=True)
     for split in ['train', 'dev', 'test']:
         path = os.path.join(data_dir, f'{split}_sent_emo.csv')
         if not os.path.exists(path):
-            pd.read_csv(MELD_URL + f'{split}_sent_emo.csv', **NA).to_csv(path, index=False)
+            _save_atomic(pd.read_csv(MELD_URL + f'{split}_sent_emo.csv', **NA), path)
         d = pd.read_csv(path, **NA)
         out[split] = pd.DataFrame({
             'uid': f'{split}_' + d['Dialogue_ID'].astype(str) + '_' + d['Utterance_ID'].astype(str),
@@ -102,7 +109,7 @@ def load_akace(data_dir: str):
     os.makedirs(data_dir, exist_ok=True)
     path = os.path.join(data_dir, 'akace.csv')
     if not os.path.exists(path):
-        pd.read_csv(AKACE_URL, **NA).to_csv(path, index=False)
+        _save_atomic(pd.read_csv(AKACE_URL, **NA), path)
     d = pd.read_csv(path, **NA)
     d['label'] = d['Emotion'].astype(str).str.lower().map(M3ED_MAP)
     d['order'] = np.arange(len(d))                            # ordre du fichier (chronologique dans chaque film)
@@ -159,7 +166,7 @@ def build_mosei_table(data_dir: str):
     df = pd.DataFrame(rows)
     n_empty = int((df['text'] == '').sum())
     df = df[df['text'] != '']
-    df.to_csv(os.path.join(data_dir, 'mosei.csv'), index=False)
+    _save_atomic(df, os.path.join(data_dir, 'mosei.csv'))
     info = {'segments_gardes': len(df), 'egalites_retirees': ties, 'sans_texte_retires': n_empty,
             'hors_decoupage': int((df['split'] == 'none').sum())}
     json.dump(info, open(os.path.join(data_dir, 'mosei_conversion.json'), 'w'), indent=1)
@@ -227,21 +234,29 @@ def detect_hardware(verbose=True):
         mem = sum(p.total_memory for p in props) / 2**30
         # bfloat16 seulement sur Ampere ou plus récent (L4, A100...) ; en float16, Gemma 3 donne des nan.
         dtype = torch.bfloat16 if min(p.major for p in props) >= 8 else torch.float32
-        info = dict(backend='cuda', mem_gb=mem, dtype=dtype, quantize=True, name=props[0].name)
+        per_gpu = min(p.total_memory for p in props) / 2**30
+        # L4, A100 (>= 20 Go) : lots de 8 sans gradient checkpointing ; T4 (16 Go, float32) : lots de 4 avec
+        batch, ckpt = (8, False) if per_gpu >= 20 else (4, True)
+        info = dict(backend='cuda', mem_gb=mem, dtype=dtype, quantize=True, name=props[0].name,
+                    batch=batch, grad_ckpt=ckpt, n_gpu=len(props))
     elif torch.backends.mps.is_available():
         mem = os.sysconf('SC_PAGE_SIZE') * os.sysconf('SC_PHYS_PAGES') / 2**30
-        info = dict(backend='mps', mem_gb=mem, dtype=torch.bfloat16, quantize=False, name='Apple Silicon')
+        info = dict(backend='mps', mem_gb=mem, dtype=torch.bfloat16, quantize=False, name='Apple Silicon',
+                    batch=2, grad_ckpt=True, n_gpu=1)
     else:
-        info = dict(backend='cpu', mem_gb=0, dtype=torch.float32, quantize=False, name='CPU')
+        info = dict(backend='cpu', mem_gb=0, dtype=torch.float32, quantize=False, name='CPU',
+                    batch=2, grad_ckpt=True, n_gpu=0)
     if verbose:
-        print(f"Matériel : {info['name']} | {info['mem_gb']:.0f} Go | {info['dtype']} | 4 bits : {info['quantize']}")
+        print(f"Matériel : {info['name']} x{max(info['n_gpu'], 1)} | {info['mem_gb']:.0f} Go | {info['dtype']} | "
+              f"4 bits : {info['quantize']} | lots de {info['batch']} | gradient checkpointing : {info['grad_ckpt']}")
     return info
 
 
 LORA_TARGETS = r'(?!.*vision_tower).*\.(q_proj|k_proj|v_proj|o_proj|gate_proj|up_proj|down_proj)'
 
 
-def load_model(model_id: str, hw: dict, lora_r=64, lora_alpha=128, targets=LORA_TARGETS, grad_ckpt=True):
+def load_model(model_id: str, hw: dict, lora_r=64, lora_alpha=128, targets=LORA_TARGETS, grad_ckpt=None,
+               attn='sdpa'):
     """Gemma 3 gelé + adaptateurs LoRA. Renvoie (modèle peft, tokenizer, taille cachée)."""
     import transformers
     from transformers import AutoModel, AutoTokenizer
@@ -254,7 +269,8 @@ def load_model(model_id: str, hw: dict, lora_r=64, lora_alpha=128, targets=LORA_
     tok.truncation_side = 'left'          # l'énoncé à classer est à la fin : on coupe le début du contexte
 
     new_api = tuple(int(x) for x in transformers.__version__.split('.')[:2]) >= (4, 56)
-    kw = {('dtype' if new_api else 'torch_dtype'): hw['dtype'], 'attn_implementation': 'eager'}
+    kw = {('dtype' if new_api else 'torch_dtype'): hw['dtype'], 'attn_implementation': attn}
+    grad_ckpt = hw.get('grad_ckpt', True) if grad_ckpt is None else grad_ckpt
     if hw['backend'] == 'cuda':
         from transformers import BitsAndBytesConfig
         kw['quantization_config'] = BitsAndBytesConfig(load_in_4bit=True, bnb_4bit_quant_type='nf4',
@@ -421,8 +437,8 @@ class RunConfig:
     exclude_speaker: Optional[str] = None  # MELD : retirer un personnage du train (expérience Q2-2b)
     eval_on: list = field(default_factory=list)   # transfert : autres jeux évalués avec le même modèle
     max_len: int = 512
-    batch: int = 2
-    accum: int = 24                        # lot effectif 48, comme l'article
+    batch: Optional[int] = None            # None : choisi selon le GPU (8 sur L4, 4 sur T4, 2 sur Mac)
+    effective_batch: int = 48              # lot effectif, comme l'article ; accumulation = 48 / batch
     epochs: int = 1
     lr: float = 5e-5                       # LoRA
     head_lr: float = 1e-3                  # tête et pooling (correction de la phase 1)
@@ -497,7 +513,24 @@ def _ckpt_paths(ckpt_dir):
                 state=os.path.join(ckpt_dir, 'state.pt'))
 
 
-def save_checkpoint(ckpt_dir, model, head, opt, sched, step, updates, losses):
+def make_batches(lengths, batch, epochs, seed, pool=50):
+    """Lots de longueurs voisines (moins de remplissage, donc plus rapide), dans un ordre aléatoire.
+    Par époque : mélange, puis tri par longueur dans des paquets de `pool` lots, puis mélange des lots.
+    Entièrement déterminé par la graine : la reprise après coupure retombe exactement sur les mêmes lots."""
+    out = []
+    for ep in range(epochs):
+        rng = np.random.default_rng(seed + ep)
+        perm = rng.permutation(len(lengths))
+        ep_batches = []
+        for c in range(0, len(perm), batch * pool):
+            chunk = perm[c:c + batch * pool]
+            chunk = chunk[np.argsort(lengths[chunk], kind='stable')]
+            ep_batches += [chunk[i:i + batch].tolist() for i in range(0, len(chunk), batch)]
+        out += [ep_batches[i] for i in rng.permutation(len(ep_batches))]
+    return out
+
+
+def save_checkpoint(ckpt_dir, model, head, opt, sched, step, updates, losses, batch=None):
     p = _ckpt_paths(ckpt_dir)
     tmp = ckpt_dir + '.tmp'                      # écriture dans un dossier temporaire puis échange :
     if os.path.exists(tmp):                      # une coupure pendant la sauvegarde ne corrompt rien
@@ -509,21 +542,25 @@ def save_checkpoint(ckpt_dir, model, head, opt, sched, step, updates, losses):
     rng = {'torch': torch.get_rng_state(), 'numpy': np.random.get_state(), 'python': random.getstate(),
            'cuda': torch.cuda.get_rng_state_all() if torch.cuda.is_available() else None}
     torch.save({'opt': opt.state_dict(), 'sched': sched.state_dict(), 'step': step,
-                'updates': updates, 'losses': losses, 'rng': rng}, q['state'])
+                'updates': updates, 'losses': losses, 'rng': rng, 'batch': batch}, q['state'])
     if os.path.exists(ckpt_dir):
         shutil.rmtree(ckpt_dir)
     os.replace(tmp, ckpt_dir)
 
 
-def load_checkpoint(ckpt_dir, model, head, opt, sched, device):
+def load_checkpoint(ckpt_dir, model, head, opt, sched, device, expect_batch=None, log=print):
     from peft import set_peft_model_state_dict
     from safetensors.torch import load_file
     p = _ckpt_paths(ckpt_dir)
     if not os.path.exists(p['state']):
         return None
+    st = torch.load(p['state'], map_location=device, weights_only=False)
+    if expect_batch is not None and st.get('batch') not in (None, expect_batch):
+        log(f"Sauvegarde faite avec des lots de {st.get('batch')} (ici {expect_batch}) : reprise impossible, run recommencé.")
+        shutil.rmtree(ckpt_dir)
+        return None
     set_peft_model_state_dict(model, load_file(os.path.join(p['lora'], 'adapter_model.safetensors')))
     head.load_state_dict(torch.load(p['head'], map_location=device))
-    st = torch.load(p['state'], map_location=device, weights_only=False)
     opt.load_state_dict(st['opt']); sched.load_state_dict(st['sched'])
     rng = st.get('rng')                          # même tirage du dropout qu'en l'absence de coupure
     if rng:
@@ -547,20 +584,15 @@ def train(cfg: RunConfig, model, tok, head, train_df, labels, device, ckpt_dir, 
     lora_params = [p for p in model.parameters() if p.requires_grad]
     opt = torch.optim.AdamW([{'params': lora_params, 'lr': cfg.lr},
                              {'params': list(head.parameters()), 'lr': cfg.head_lr}], weight_decay=0.01)
-    accum = 4 if cfg.quick else cfg.accum
-    n_micro_epoch = math.ceil(len(train_df) / cfg.batch)
-    n_micro = n_micro_epoch * cfg.epochs
+    batch = cfg.batch or 2
+    accum = max(1, (8 if cfg.quick else cfg.effective_batch) // batch)
+    batches = make_batches(train_df['input'].str.len().values, batch, cfg.epochs, cfg.seed)
+    n_micro = len(batches)
     n_updates = math.ceil(n_micro / accum)
     sched = get_cosine_schedule_with_warmup(opt, int(cfg.warmup * n_updates), n_updates)
 
-    # ordre des exemples entièrement déterminé par la graine : on peut reprendre au pas près
-    order = []
-    for ep in range(cfg.epochs):
-        g = torch.Generator().manual_seed(cfg.seed + ep)
-        order += [torch.randperm(len(train_df), generator=g).tolist()]
-
     start, updates, losses = 0, 0, []
-    st = load_checkpoint(ckpt_dir, model, head, opt, sched, device)
+    st = load_checkpoint(ckpt_dir, model, head, opt, sched, device, expect_batch=batch, log=log)
     if st is not None:
         start, updates, losses = st['step'], st['updates'], st['losses']
         log(f'Reprise au pas {start}/{n_micro} ({updates} mises à jour déjà faites)')
@@ -570,9 +602,7 @@ def train(cfg: RunConfig, model, tok, head, train_df, labels, device, ckpt_dir, 
     t0, skipped = time.time(), 0
     bar = tqdm(range(start, n_micro), desc='entraînement', unit='lot', initial=start, total=n_micro)
     for step in bar:
-        ep, i = divmod(step, n_micro_epoch)
-        idx = order[ep][i * cfg.batch:(i + 1) * cfg.batch]
-        b = train_df.iloc[idx]
+        b = train_df.iloc[batches[step]]
         H, mask, _ = encode(model, tok, b['input'].tolist(), cfg.max_len, device)
         logits, _ = head(H, mask)
         loss = loss_fn(logits, torch.tensor(b['y'].values, device=device))
@@ -587,31 +617,32 @@ def train(cfg: RunConfig, model, tok, head, train_df, labels, device, ckpt_dir, 
             updates += 1
             bar.set_postfix(maj=f'{updates}/{n_updates}', perte=f'{np.mean(losses[-accum * 10:]):.3f}')
             if updates % cfg.save_every == 0 and step + 1 < n_micro:
-                save_checkpoint(ckpt_dir, model, head, opt, sched, step + 1, updates, losses)
+                save_checkpoint(ckpt_dir, model, head, opt, sched, step + 1, updates, losses, batch)
     log(f'Entraînement terminé : {(time.time() - t0) / 60:.1f} min dans cette session, {skipped} pas ignorés')
     return losses
 
 
 @torch.no_grad()
-def predict(model, tok, head, df, max_len, device, bs=8, keep_attention=0):
-    """Probabilités pour chaque exemple ; garde les poids d'attention des `keep_attention` premiers."""
+def predict(model, tok, head, df, max_len, device, bs=16, keep_attention=0):
+    """Probabilités pour chaque exemple (dans l'ordre de df) ; garde les poids d'attention des
+    `keep_attention` premiers exemples. Les exemples sont traités par longueur croissante (plus rapide)."""
     from tqdm.auto import tqdm
     model.eval(); head.eval()
-    probs, att = [], []
+    order = np.argsort(df['input'].str.len().values, kind='stable')
+    probs = np.zeros((len(df), head.cls.out_features), dtype=np.float32)
+    att = {}
     for s in tqdm(range(0, len(df), bs), desc='prédiction', unit='lot', leave=False):
-        texts = df['input'].iloc[s:s + bs].tolist()
-        H, mask, ids = encode(model, tok, texts, max_len, device)
+        idx = order[s:s + bs]
+        H, mask, ids = encode(model, tok, df['input'].iloc[idx].tolist(), max_len, device)
         logits, alpha = head(H, mask)
-        probs.append(torch.softmax(logits, -1).cpu())
-        if alpha is not None and len(att) < keep_attention:
-            for j in range(len(texts)):
-                if len(att) >= keep_attention:
-                    break
-                n = int(mask[j].sum())
-                att.append({'uid': df['uid'].iloc[s + j],
-                            'tokens': tok.convert_ids_to_tokens(ids[j, :n].tolist()),
-                            'alpha': alpha[j, :, :n].cpu().numpy()})
-    return torch.cat(probs).numpy(), att
+        probs[idx] = torch.softmax(logits, -1).float().cpu().numpy()
+        if alpha is not None:
+            for j, i in enumerate(idx):
+                if i < keep_attention:
+                    n = int(mask[j].sum())
+                    att[int(i)] = {'uid': df['uid'].iloc[i], 'tokens': tok.convert_ids_to_tokens(ids[j, :n].tolist()),
+                                   'alpha': alpha[j, :, :n].cpu().numpy()}
+    return probs, [att[i] for i in sorted(att)]
 
 
 # ---------------------------------------------------------------------------
@@ -667,17 +698,22 @@ def top_tokens(ex, labels, n=5):
 # Référence de l'étape 3 : modèle gelé + régression logistique sans pondération
 # ---------------------------------------------------------------------------
 @torch.no_grad()
-def frozen_features(model, tok, df, max_len, device, bs=8):
+def frozen_features(model, tok, df, max_len, device, bs=16):
     from tqdm.auto import tqdm
     model.eval()
-    feats = []
+    order = np.argsort(df['input'].str.len().values, kind='stable')
+    feats = None
     ctx = model.disable_adapter() if hasattr(model, 'disable_adapter') else torch.no_grad()
     with ctx:
         for s in tqdm(range(0, len(df), bs), desc='caractéristiques gelées', unit='lot', leave=False):
-            H, mask, _ = encode(model, tok, df['input'].iloc[s:s + bs].tolist(), max_len, device)
+            idx = order[s:s + bs]
+            H, mask, _ = encode(model, tok, df['input'].iloc[idx].tolist(), max_len, device)
             m = mask.unsqueeze(-1).float()
-            feats.append(((H * m).sum(1) / m.sum(1)).cpu())
-    return torch.cat(feats).numpy()
+            f = ((H * m).sum(1) / m.sum(1)).cpu().numpy()
+            if feats is None:
+                feats = np.zeros((len(df), f.shape[1]), dtype=np.float32)
+            feats[idx] = f
+    return feats
 
 
 def frozen_baseline(model, tok, data, labels, max_len, device):
@@ -737,6 +773,8 @@ def run_experiment(cfg: RunConfig, out_dir: str, data_dirs: dict, desc_paths: Op
     os.makedirs(run_dir, exist_ok=True)
     ckpt_dir = os.path.join(out_dir, 'checkpoints', name)
     hw = hw or detect_hardware(verbose=False)
+    if cfg.batch is None:
+        cfg = RunConfig(**{**asdict(cfg), 'batch': hw.get('batch', 2)})
 
     set_seed(cfg.seed)
     data, labels = prepare_data(cfg, data_dirs, desc_paths)
@@ -757,6 +795,8 @@ def run_experiment(cfg: RunConfig, out_dir: str, data_dirs: dict, desc_paths: Op
 
     keep_att = 50 if VARIANTS[cfg.variant]['pooling'] != 'mean' else 0
     res = {'config': asdict(cfg), 'name': name, 'labels': labels, 'minutes_entrainement_session': train_min,
+           'materiel': {'gpu': hw.get('name'), 'quantification_4bits': hw.get('quantize'), 'calcul': str(hw.get('dtype')),
+                        'lots': cfg.batch, 'gradient_checkpointing': hw.get('grad_ckpt')},
            'n_train': len(data['train']), 'perte_finale': float(np.mean(losses[-200:])) if losses else None}
     for split in ['dev', 'test']:
         probs, att = predict(model, tok, head, data[split], cfg.max_len, device, keep_attention=keep_att if split == 'test' else 0)
@@ -834,6 +874,65 @@ def evaluate_saved(run_name: str, other: str, out_dir: str, data_dirs: dict, mod
     json.dump(_jsonable(res), open(res_path, 'w'), indent=1, ensure_ascii=False)
     log(f"[{run_name}] transfert -> {other} : acc {res[key]['acc']:.3f} | mF1 {res[key]['mf1']:.3f}")
     return res[key]
+
+
+# ---------------------------------------------------------------------------
+# Plan des runs (partagé par les notebooks Colab et Kaggle, et par scripts/lancer.py)
+# ---------------------------------------------------------------------------
+SEEDS = [42, 123, 456]
+EPOCHS = {'meld': 1, 'm3ed': 1, 'akace': 3, 'mosei': 1}      # article : 1 pour MELD, 3 pour M3ED et AkaCE
+N_TRAIN_CAP = {'mosei': 5000, 'm3ed': 5000}                   # plafonds d'entraînement (temps de calcul)
+TRANSFERT = [('meld', 'mosei'), ('mosei', 'meld')]            # (jeu d'entraînement, jeu de test)
+LOO_SPEAKERS = ['Ross', 'Phoebe']
+
+
+def make_plan(model_id='google/gemma-3-4b-it', best='S2', quick=False):
+    """Lots de runs, par ordre de priorité. Machine conseillée entre crochets.
+    Les runs « best » de MELD et MOSEI gardent leurs poids LoRA (transfert sans réentraîner)."""
+    def cfg(dataset, variant=best, seed=42, **kw):
+        keep = (variant == best and dataset in ('meld', 'mosei') and not kw.get('descriptions')
+                and not kw.get('use_speaker') and not kw.get('exclude_speaker'))
+        return RunConfig(dataset=dataset, variant=variant, seed=seed, model_id=model_id, epochs=EPOCHS[dataset],
+                         n_train=N_TRAIN_CAP.get(dataset), keep_adapter=keep, quick=quick, **kw)
+    others = [v for v in ['S2', 'S1h'] if v != best] + [best]
+    return {
+        'test': [RunConfig(dataset='meld', variant='S2', model_id=model_id, quick=True)],
+        # [Colab] énoncé : S2 et S1h sur 3 graines, S1 et S0 sur une graine, + référence gelée
+        'A_meld': [cfg('meld', v, s) for s in SEEDS for v in others] + [cfg('meld', 'S1', 42), cfg('meld', 'S0', 42)],
+        # [Colab] MOSEI plafonné, même machine que MELD pour le transfert
+        'B_mosei': [cfg('mosei', best, s) for s in SEEDS] + [cfg('mosei', 'S1', 42)],
+        # [Colab] personnages (le transfert MELD <-> MOSEI est fait à la fin de ce lot)
+        'C_acteurs': [cfg('meld', best, 42, use_speaker=True)] + [cfg('meld', best, 42, exclude_speaker=p) for p in LOO_SPEAKERS],
+        # [Kaggle] AkaCE : équilibre sur un jeu très déséquilibré
+        'D_akace': [cfg('akace', v, s) for s in SEEDS for v in ['S1', best]] + [cfg('akace', 'S0', 42)],
+        # [optionnel] M3ED plafonné, et descriptions de la voix (AED) sur AkaCE
+        'E_option': [cfg('m3ed', v, 42) for v in ['S1', best]] + [cfg('akace', best, 42, descriptions='aed')],
+    }
+
+
+def run_lot(lot, plan, out_dir, data_dirs, desc_paths, hw, model_bundle, part=0, parts=1, log=print):
+    """Lance les runs d'un lot ; avec parts > 1, ne lance que la part `part` (un processus par GPU)."""
+    runs = plan[lot][part::parts]
+    if lot == 'A_meld' and part == 0:
+        run_frozen_baseline(RunConfig(**{**asdict(plan[lot][0]), 'variant': 'S0'}), out_dir, data_dirs, model_bundle, log)
+    for c in runs:
+        try:
+            load_dataset(c.dataset, data_dirs[c.dataset])
+        except FileNotFoundError as e:
+            log(f'{c.name()} : sauté, données absentes'); continue
+        if c.descriptions and not os.path.exists((desc_paths or {}).get(c.dataset, '')):
+            log(f'{c.name()} : sauté, descriptions absentes'); continue
+        t0 = time.time()
+        run_experiment(c, out_dir, data_dirs, desc_paths, hw, model_bundle=model_bundle, log=log)
+        log(f'  -> {(time.time() - t0) / 60:.1f} min')
+    if lot == 'C_acteurs' and part == 0:
+        best = plan['C_acteurs'][0].variant
+        for tr, te in TRANSFERT:
+            for c in [x for x in plan['A_meld'] + plan['B_mosei'] if x.dataset == tr and x.variant == best]:
+                if os.path.exists(os.path.join(out_dir, 'runs', c.name(), 'lora')):
+                    evaluate_saved(c.name(), te, out_dir, data_dirs, model_bundle, log)
+                else:
+                    log(f'{c.name()} -> {te} : sauté (run absent ou poids non gardés)')
 
 
 # ---------------------------------------------------------------------------

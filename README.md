@@ -283,6 +283,8 @@ Même tâche partout : **7 émotions**, sur MELD (anglais), M3ED (chinois), AkaC
 | `src/mosei_folds.json` | découpage standard de CMU-MOSEI (identifiants de vidéos, SDK CMU) |
 | `src/deva_descriptions.py` | descriptions textuelles de la voix (openSMILE) et du visage (OpenFace) |
 | `notebooks/UniMER_equilibre_colab.ipynb` | entraînements sur Google Colab (GPU L4), par lots |
+| `notebooks/UniMER_kaggle.ipynb` | entraînements sur Kaggle (2 GPU T4, un run par GPU) |
+| `scripts/lancer.py` | lance un lot hors notebook (utilisé par le notebook Kaggle) |
 | `notebooks/DEVA_descriptions_colab.ipynb` | extraction des descriptions (Colab, CPU) |
 | `notebooks/Analyse_resultats.ipynb` | tableaux et figures des deux questions |
 
@@ -319,6 +321,8 @@ Pour utiliser le modèle entraîné sans le réentraîner, voir [`model/README.m
 ├── requirements.txt
 ├── docs/
 │   └── PROTOCOLE.md                  # plan d'expériences de la phase 2
+├── scripts/
+│   └── lancer.py                     # lance un lot hors notebook
 ├── src/
 │   ├── unimer_lib.py                 # code commun de la phase 2
 │   ├── mosei_folds.json              # découpage standard de CMU-MOSEI
@@ -326,6 +330,7 @@ Pour utiliser le modèle entraîné sans le réentraîner, voir [`model/README.m
 ├── notebooks/
 │   ├── TP_UniMER_MELD_local.ipynb   # phase 1 : notebook complet, exécuté, avec ses sorties
 │   ├── UniMER_equilibre_colab.ipynb # phase 2 : entraînements sur Colab
+│   ├── UniMER_kaggle.ipynb          # phase 2 : entraînements sur Kaggle
 │   ├── DEVA_descriptions_colab.ipynb# phase 2 : extraction des descriptions
 │   └── Analyse_resultats.ipynb      # phase 2 : analyse
 ├── results/

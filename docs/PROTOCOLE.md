@@ -35,6 +35,10 @@ Gemma-3-4B-it gelé, LoRA r = 64, α = 128 sur l'attention et les couches denses
 
 Correction par rapport à la phase 1 : la tête de classification et le pooling ont leur propre taux d'apprentissage (1e-3), car à 5e-5 la tête restait sous-entraînée.
 
+**Machines.** Colab (GPU L4, bfloat16) et Kaggle (2 GPU T4, float32, un run par GPU), toutes deux avec le modèle compressé en 4 bits. Chaque jeu de données est entraîné entièrement sur une seule machine : les variantes comparées entre elles le sont toujours sur le même matériel, enregistré dans chaque résultat. MELD et MOSEI sont sur Colab (le transfert entre eux recharge les poids sur la même machine), AkaCE sur Kaggle.
+
+**Accélérations sans effet sur les résultats.** Lots de 8 énoncés sur L4 (4 sur T4) de longueurs voisines, accumulation jusqu'au même lot effectif de 48 ; attention `sdpa` ; gradient checkpointing seulement quand la mémoire l'exige (T4). Le contexte reste de 8 énoncés.
+
 ## 4. Variantes (Q1)
 
 | Code | Pondération des classes | Régularisation KL (λ = 0,02) | Agrégation des tokens |
@@ -45,7 +49,11 @@ Correction par rapport à la phase 1 : la tête de classification et le pooling 
 | `S1h` | nombre effectif | oui | une tête d'attention (référence de l'énoncé) |
 | `S2` | nombre effectif | oui | prototypes de classe (équations 3 à 6 de l'article) |
 
-Toutes les variantes LoRA gardent le lissage des étiquettes (0,15). Hyperparamètres identiques : lr LoRA 5e-5, cosinus avec 10 % de warmup, lot effectif 48. Époques fixées à l'avance, sans arrêt précoce : 1 pour MELD, M3ED et MOSEI, 3 pour AkaCE (petit jeu, comme l'article). L'article fait 3 époques sur M3ED ; on se limite à 1 pour le coût, à revoir après la mesure de vitesse.
+Toutes les variantes LoRA gardent le lissage des étiquettes (0,15). Hyperparamètres identiques : lr LoRA 5e-5, cosinus avec 10 % de warmup, lot effectif 48. Époques fixées à l'avance, sans arrêt précoce : 1 pour MELD, M3ED et MOSEI, 3 pour AkaCE (petit jeu, comme l'article). L'article fait 3 époques sur M3ED ; on se limite à 1 pour le coût.
+
+**Graines.** L'énoncé demande au moins 3 graines pour comparer les prototypes (S2) à la tête unique (S1h) : ces deux variantes ont 3 graines sur MELD. S0 et S1 n'en ont qu'une sur MELD, faute de temps : leurs écarts avec S2 se lisent avec la variation entre graines de S2 comme ordre de grandeur. Sur AkaCE, S1 et S2 ont 3 graines ; sur MOSEI, S2 en a 3 et S1 une.
+
+**Plafonds d'entraînement.** MOSEI et M3ED sont limités à 5 000 énoncés d'entraînement (tirés au hasard, en gardant la répartition naturelle des émotions) ; leurs jeux de test restent complets.
 
 ## 5. Expériences (Q2)
 
@@ -64,10 +72,15 @@ Toutes les variantes LoRA gardent le lissage des étiquettes (0,15). Hyperparam�
 - Accuracy, F1 pondéré, F1 macro, F1 par classe, matrice de confusion, part des énoncés non neutres prédits neutres (« absorption »).
 - 3 graines (42, 123, 456), moyenne ± écart-type. Le test n'est évalué qu'une fois par run ; la variante retenue pour Q2 est choisie sur la macro-F1 de **validation** de MELD.
 
-## 7. Priorités
+## 7. Plan sur 4 jours
 
-1. MELD : `frozen_lr`, `S0`, `S1`, `S1h`, `S2`, 3 graines (exigences de l'énoncé).
-2. Équilibre sur AkaCE, MOSEI et M3ED.
-3. Q2 : transfert MELD ↔ MOSEI, analyse par personnage, descriptions de la voix et du visage.
+| Lot | Machine | Contenu |
+|---|---|---|
+| `test` | Colab et Kaggle | un run court : vérifie l'installation et mesure la vitesse |
+| `A_meld` | Colab | référence gelée ; S2 et S1h sur 3 graines ; S1 et S0 sur une graine |
+| `B_mosei` | Colab | MOSEI plafonné : S2 sur 3 graines, S1 |
+| `C_acteurs` | Colab | nom du locuteur ; Ross puis Phoebe retirés ; transfert MELD ↔ MOSEI |
+| `D_akace` | Kaggle | AkaCE : S1 et S2 sur 3 graines, S0 |
+| `E_option` | selon le temps restant | M3ED plafonné ; description de la voix (AED) sur AkaCE |
 
-Avant tout lancement complet : un run court (`QUICK`) sur Colab pour mesurer la vitesse et la consommation d'unités.
+Ordre : `test` sur les deux machines (jour 1), puis `A_meld` et `D_akace` en parallèle, puis `B_mosei` et `C_acteurs`. Le dernier jour est réservé à l'analyse et au rapport. M3ED (annotation à obtenir auprès des auteurs) et les descriptions du visage (compilation d'OpenFace, 10 Go de vidéos MELD) ne sont lancés que s'il reste du temps : ce sont les deux éléments les plus incertains.
