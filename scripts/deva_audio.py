@@ -44,10 +44,11 @@ def download(raw_dir):
         return
     archive = os.path.join(raw_dir, 'MELD.Raw.tar.gz')
     subprocess.run(['wget', '-c', '-q', '--show-progress', '-O', archive, URL], check=True)
-    subprocess.run(['tar', '-xzf', archive, '-C', raw_dir], check=True)
+    # --no-same-owner : l'archive veut redonner aux fichiers un propriétaire de 2018, ce que la machine refuse
+    subprocess.run(['tar', '--no-same-owner', '-xzf', archive, '-C', raw_dir], check=True)
     for inner in glob.glob(f'{raw_dir}/**/*.tar.gz', recursive=True):
         if os.path.abspath(inner) != os.path.abspath(archive):
-            subprocess.run(['tar', '-xzf', inner, '-C', os.path.dirname(inner)], check=True)
+            subprocess.run(['tar', '--no-same-owner', '-xzf', inner, '-C', os.path.dirname(inner)], check=True)
             os.remove(inner)
     os.remove(archive)
 
@@ -121,7 +122,8 @@ def main():
         for i, f in enumerate(as_completed(futs)):
             buf.append(f.result())
             if len(buf) >= 500 or i == len(futs) - 1:
-                pd.DataFrame(buf).to_csv(pros_path, mode='a', header=not os.path.exists(pros_path), index=False)
+                # colonnes fixes : un bloc avec une erreur a une colonne de plus, ce qui casserait le CSV
+                pd.DataFrame(buf).reindex(columns=['uid'] + COLS + ['erreur']).to_csv(pros_path, mode='a', header=not os.path.exists(pros_path), index=False)
                 buf = []
                 log(f'{i + 1}/{len(todo)} ({(time.time() - t0) / 60:.1f} min)')
 
