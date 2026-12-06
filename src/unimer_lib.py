@@ -980,9 +980,11 @@ def make_plan(model_id='google/gemma-3-4b-it', best='S2', quick=False):
         # ---- échelle de l'article (Gemma-3-4B, L4 ou A100) ----
         'A_meld': [cfg('meld', v, s) for s in SEEDS for v in others] + [cfg('meld', 'S1', 42), cfg('meld', 'S0', 42)],
         'B_mosei': [cfg('mosei', best, s) for s in SEEDS] + [cfg('mosei', 'S1', 42)],
+        # [Colab ou RunPod] M3ED (chinois, joué) plafonné, comme MOSEI
+        'B2_m3ed': [cfg('m3ed', best, s) for s in SEEDS] + [cfg('m3ed', 'S1', 42)],
         'C_acteurs': [cfg('meld', best, 42, use_speaker=True)] + [cfg('meld', best, 42, exclude_speaker=p) for p in LOO_SPEAKERS],
         'D_akace': [cfg('akace', v, s) for s in SEEDS for v in ['S1', best]] + [cfg('akace', 'S0', 42)],
-        'E_option': [cfg('m3ed', v, 42) for v in ['S1', best]] + [cfg('akace', best, 42, descriptions='aed')],
+        'E_option': [cfg('akace', best, 42, descriptions='aed')],
     }
 
 
