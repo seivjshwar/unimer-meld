@@ -28,6 +28,10 @@ from typing import Optional
 import numpy as np
 import pandas as pd
 import torch
+
+# transformers >= 5 télécharge par défaut des « kernels » optimisés depuis le Hub, ce qui échoue sur certaines
+# machines (limite de débit, vérification de l'éditeur). Le calcul standard de PyTorch suffit : on les désactive.
+os.environ.setdefault('USE_HUB_KERNELS', 'NO')
 from torch import nn
 import torch.nn.functional as F
 
@@ -489,7 +493,8 @@ class RunConfig:
     effective_batch: int = 48              # lot effectif, comme l'article ; accumulation = 48 / batch
     epochs: int = 1
     lr: float = 5e-5                       # LoRA
-    head_lr: float = 1e-3                  # tête et pooling (correction de la phase 1)
+    head_lr: float = 2e-4                  # tête et pooling : 4 fois le lr de LoRA (5e-5 en phase 1 : sous-entraînée ;
+                                           # 1e-3 : instable avec Adam sur la projection des prototypes, large de K x d)
     warmup: float = 0.1
     label_smoothing: float = 0.15
     beta: float = 0.9999
