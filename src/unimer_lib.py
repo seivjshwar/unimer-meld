@@ -402,15 +402,19 @@ class PrototypeAttentionPooling(nn.Module):
 
 
 class ClassifierHead(nn.Module):
+    """Normalisation des états cachés, agrégation des tokens, puis couche linéaire.
+    Les états cachés de Gemma 3 ont de très grandes valeurs (centaines) : sans normalisation, la tête démarre
+    avec des scores énormes (perte initiale de plusieurs dizaines). La LayerNorm est la même pour toutes les variantes."""
     def __init__(self, pooling: str, d: int, n_classes: int):
         super().__init__()
+        self.norm = nn.LayerNorm(d)
         self.pool = {'mean': lambda: MeanPooling(d),
                      'single': lambda: SingleHeadAttentionPooling(d),
                      'prototype': lambda: PrototypeAttentionPooling(d, n_classes)}[pooling]()
         self.cls = nn.Linear(self.pool.out_dim, n_classes)
 
     def forward(self, H, mask):
-        s, alpha = self.pool(H, mask)
+        s, alpha = self.pool(self.norm(H), mask)
         return self.cls(s), alpha
 
 

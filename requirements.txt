@@ -9,3 +9,4 @@ pandas
 matplotlib
 tqdm
 ipykernel
+h5py
