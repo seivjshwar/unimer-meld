@@ -938,7 +938,7 @@ def evaluate_saved(run_name: str, other: str, out_dir: str, data_dirs: dict, mod
 # ---------------------------------------------------------------------------
 SEEDS = [42, 123, 456]
 EPOCHS = {'meld': 1, 'm3ed': 1, 'akace': 3, 'mosei': 1}      # article : 1 pour MELD, 3 pour M3ED et AkaCE
-N_TRAIN_CAP = {'mosei': 5000, 'm3ed': 5000}                   # plafonds d'entraînement (temps de calcul)
+N_TRAIN_CAP = {}       # plus de plafond : avec 5 000 énoncés et 1 époque (~100 mises à jour), M3ED restait sous-entraîné
 TRANSFERT = [('meld', 'mosei'), ('mosei', 'meld')]            # (jeu d'entraînement, jeu de test)
 LOO_SPEAKERS = ['Ross', 'Phoebe']
 
