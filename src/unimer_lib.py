@@ -984,7 +984,9 @@ def make_plan(model_id='google/gemma-3-4b-it', best='S2', quick=False):
         'B2_m3ed': [cfg('m3ed', best, s) for s in SEEDS] + [cfg('m3ed', 'S1', 42)],
         'C_acteurs': [cfg('meld', best, 42, use_speaker=True)] + [cfg('meld', best, 42, exclude_speaker=p) for p in LOO_SPEAKERS],
         'D_akace': [cfg('akace', v, s) for s in SEEDS for v in ['S1', best]] + [cfg('akace', 'S0', 42)],
-        'E_option': [cfg('akace', best, 42, descriptions='aed')],
+        # [après scripts/deva_audio.py] DEVA, description de la voix : MELD texte + voix, 3 graines
+        # (à comparer aux runs texte seul de A_meld, même variante et mêmes graines)
+        'E_deva': [cfg('meld', best, s, descriptions='aed') for s in SEEDS],
     }
 
 
