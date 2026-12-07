@@ -1,17 +1,29 @@
-# Reconnaissance des émotions dans les dialogues : reproduction d'UniMER sur MELD
+# Reconnaître les émotions dans les dialogues : reproduction et extension d’UniMER
 
-Reproduction, en texte seul et sur un Mac, de la méthode **UniMER** (EMNLP 2026) pour reconnaître l'émotion de chaque réplique d'une conversation. Le modèle de langue **Gemma-3-4B** est adapté avec **LoRA** et une perte pondérée contre le déséquilibre des classes.
+Ce projet reproduit **UniMER** (EMNLP 2026), une méthode de reconnaissance des émotions dans les conversations, puis l’étend à quatre corpus et trois langues.
 
-**Résultat sur le jeu de test MELD (2 610 répliques) : 64,7 % d'accuracy, 64,6 % de F1 pondéré, 46,3 % de F1 macro**, contre 9,3 % de F1 macro pour un modèle qui répond toujours « neutre ».
+- **Phase 1** : reproduction en texte seul sur MELD, avec Gemma-3-4B adapté par LoRA, entraîné sur un Mac.
+- **Phase 2** : deux questions de recherche, 4 corpus (anglais, chinois, akan), 5 variantes, 3 graines, 54 entraînements sur GPU. L’équilibrage des classes aide-t-il partout ? Peut-on apprendre les émotions sur des corpus joués par des acteurs ?
 
-Projet réalisé dans le cadre du cours de Deep Learning (ING5, semestre 9), par Saifeddine SAYAH, Éloïse HENRY, Valentine BOURY et Ragulan URUTHIRAKUMARAN.
+Projet réalisé dans le cadre du cours de Deep Learning (ING5, semestre 9), par **Saifeddine SAYAH, Éloïse HENRY, Valentine BOURY et Ragulan URUTHIRAKUMARAN**.
 
-> **Rapport complet des phases 1 et 2 : [RAPPORT.md](RAPPORT.md) (version PDF : [RAPPORT.pdf](RAPPORT.pdf)).**
+> [!IMPORTANT]
+> **Rapport complet : [RAPPORT.md](RAPPORT.md)** (version PDF : [RAPPORT.pdf](RAPPORT.pdf)).
+>
+> **Résultats clés** (macro-F1 sur le test)
+> - Phase 1 : **46,3** sur MELD, contre 9,3 pour un modèle qui répond toujours « neutre ».
+> - Les prototypes d’attention atteignent **48,1 ± 1,0** sur MELD et restent stables d’une graine à l’autre ; une tête unique donne 43,4 ± 7,0.
+> - Leur gain **diminue** quand le déséquilibre augmente, à l’inverse de ce qu’affirme l’article.
+> - Un modèle appris sur des acteurs (MELD) perd **49 %** de son score sur de vraies personnes (MOSEI), et l’inverse perd **63 %**.
+> - Les descriptions de la voix et du visage aident **deux fois plus** sur les émotions spontanées (+2,0) que sur les émotions jouées (+1,0).
 
+Ce README détaille la phase 1 et résume la phase 2 ([section 9](#phase-2--équilibre-des-classes-et-émotions-jouées)). Le rapport présente l’ensemble sous forme d’article.
 
 ---
 
 ## Sommaire
+
+**Phase 1 : reproduction sur MELD**
 
 1. [Le problème](#le-problème)
 2. [L'article reproduit](#larticle-reproduit)
@@ -21,7 +33,13 @@ Projet réalisé dans le cadre du cours de Deep Learning (ING5, semestre 9), par
 6. [Analyse exploratoire des données](#analyse-exploratoire-des-données)
 7. [Analyse des erreurs](#analyse-des-erreurs)
 8. [Limites et pistes d'amélioration](#limites-et-pistes-damélioration)
+
+**Phase 2 : extension**
+
 9. [Phase 2 : équilibre des classes et émotions jouées](#phase-2--équilibre-des-classes-et-émotions-jouées)
+
+**Pour tous**
+
 10. [Reproduire les résultats](#reproduire-les-résultats)
 11. [Structure du dépôt](#structure-du-dépôt)
 12. [Données, licences et références](#données-licences-et-références)
@@ -269,34 +287,66 @@ Les dialogues comptent 9 répliques en médiane. Avec 8 répliques de contexte, 
 4. Utiliser Gemma-3-12B sur un GPU plus grand, et un contexte de 40 répliques.
 5. Étudier le lien entre âge et émotion sur un jeu de données qui fournit l'âge réel de nombreux locuteurs.
 
+> [!NOTE]
+> Les pistes 1 à 3 ont été réalisées en phase 2 : taux d’apprentissage de la tête porté à 2e-4 avec une normalisation des états cachés, pooling par prototypes, 3 graines. Résultat : 48,1 ± 1,0 de macro-F1 au lieu de 46,3.
+
 ---
 
 ## Phase 2 : équilibre des classes et émotions jouées
 
-> **Rapport complet des phases 1 et 2 : [RAPPORT.md](RAPPORT.md) (version PDF : [RAPPORT.pdf](RAPPORT.pdf)).**
+La phase 2 pose deux questions que l’article laisse ouvertes. Elles sont détaillées dans le [rapport](RAPPORT.md) et dans le [protocole](docs/PROTOCOLE.md).
 
+**Corpus** (7 émotions partout) : MELD (anglais, sitcom), M3ED (chinois, séries) et AkaCE (akan, films), tous trois **joués** ; CMU-MOSEI (anglais, vlogs YouTube), **spontané**.
 
-La phase 2 élargit le projet à deux questions, détaillées dans [`docs/PROTOCOLE.md`](docs/PROTOCOLE.md) :
+**Modèle commun** : Gemma-3-4B gelé, compressé en 4 bits, LoRA r = 64, contexte de 8 répliques, graines 42, 123 et 456. Entraînement sur une NVIDIA H100 louée (RunPod) : 7 à 14 minutes par entraînement, environ 35 $ au total.
 
-Le projet tourne à deux échelles : celle de l'énoncé (Gemma-3-270M, 800 énoncés d'entraînement, tourne sur un T4) et celle de l'article (Gemma-3-4B, jeux complets, A100 ou L4). Même tâche partout : **7 émotions**, sur MELD (anglais), M3ED (chinois), AkaCE (akan), tous trois joués, et CMU-MOSEI (anglais, spontané).
+**Variantes** : S0 (sans équilibrage), S1 (pondération des classes), S1h (une tête d’attention), S2 (un prototype par émotion, la méthode UniMER), et une référence gelée.
 
-1. **L'équilibrage aide-t-il, et autant d'un jeu de données à l'autre ?** Perte pondérée, puis pooling par prototypes de classe (S0, S1, S1h, S2), avec 3 graines.
-2. **Est-il pertinent de reconnaître les émotions sur des acteurs ?** Transfert entre MELD (joué) et MOSEI (spontané), dépendance au personnage, apport des descriptions de la voix et du visage à la manière de DEVA (Wu et al., AAAI 2025).
+### Hypothèses et verdicts
+
+| Question | Hypothèse | Verdict | Résultat |
+|---|---|---|---|
+| Q1. L’équilibrage aide-t-il partout ? | H1. Pondérer les classes aide | partielle | +5,3 MELD, +6,8 M3ED, +0,8 MOSEI, −2,5 AkaCE |
+| | H2. Les prototypes battent la tête unique | **confirmée** | 48,1 ± 1,0 contre 43,4 ± 7,0 sur MELD |
+| | H3. Leur gain croît avec le déséquilibre | **infirmée** | le gain baisse de +9,2 (MELD) à +0,2 (AkaCE) |
+| Q2. Peut-on apprendre les émotions sur des acteurs ? | H4. Joué et spontané se transfèrent mal | **confirmée** | −49 % (MELD → MOSEI), −63 % (MOSEI → MELD) |
+| | H5. Le modèle apprend les personnages | **infirmée** | retirer Ross ou Phoebe ne change rien sur leurs répliques |
+| | H6. Voix et visage aident plus le joué | **inversée** | +1,0 sur MELD et AkaCE, +2,0 sur MOSEI |
+
+### Macro-F1 sur le test
+
+| Corpus | S0 | S1 | S2 (prototypes) |
+|---|---:|---:|---:|
+| MELD | 33,6 | 38,9 | **48,1 ± 1,0** |
+| M3ED | 30,2 | 37,0 ± 1,0 | **39,2 ± 0,9** |
+| MOSEI | 23,9 | 24,7 ± 1,3 | **25,5 ± 1,2** |
+| AkaCE | 14,2 | 11,8 ± 4,5 | 12,0 ± 0,6 |
+
+S0, et S1 sur MELD : une seule graine. Sur AkaCE, toutes les variantes restent au niveau du hasard (14,3), même avec la configuration de l’article : Gemma-3-4B comprend mal l’akan.
+
+<p align="center"><img src="figures/rapport/fig2_variantes.png" width="700" alt="Macro-F1 par corpus et par variante"></p>
+
+### Fichiers de la phase 2
 
 | Fichier | Rôle |
 |---|---|
-| `src/unimer_lib.py` | code commun : données, LoRA, agrégations (moyenne, une tête, prototypes), perte, entraînement avec reprise, métriques |
-| `src/mosei_folds.json` | découpage standard de CMU-MOSEI (identifiants de vidéos, SDK CMU) |
+| `src/unimer_lib.py` | code commun : données, LoRA, agrégations (moyenne, une tête, prototypes), perte, entraînement avec reprise, métriques, plan d’expériences |
 | `src/deva_descriptions.py` | descriptions textuelles de la voix (openSMILE) et du visage (OpenFace) |
-| `notebooks/UniMER_equilibre_colab.ipynb` | entraînements sur Google Colab (GPU L4), par lots |
-| `notebooks/UniMER_kaggle.ipynb` | entraînements sur Kaggle (2 GPU T4, un run par GPU) |
-| `scripts/lancer.py` | lance un lot hors notebook (utilisé par le notebook Kaggle) |
-| `notebooks/DEVA_descriptions_colab.ipynb` | extraction des descriptions (Colab, CPU) |
-| `notebooks/Analyse_resultats.ipynb` | tableaux et figures des deux questions |
+| `src/mosei_folds.json` | découpage standard de CMU-MOSEI (SDK CMU) |
+| `scripts/lancer.py` | lance un lot d’expériences (`--lot`, `--racine`) |
+| `scripts/preparer_m3ed.py` | prépare les annotations de M3ED |
+| `scripts/deva_audio.py`, `deva_mosei.py`, `deva_akace.py` | descriptions DEVA de MELD, MOSEI (voix et visage) et AkaCE |
+| `scripts/nuit.sh`, `nuit2.sh` | enchaînement des lots sur la machine louée, avec arrêt automatique |
+| `notebooks/Analyse_resultats.ipynb` | tous les tableaux et figures de la phase 2, sans GPU |
+| `results/phase2/` | tableaux de résultats, et `runs/` : les scores de chacun des 54 entraînements |
+| `figures/phase2/`, `figures/rapport/` | figures de l’analyse et du rapport |
+| `notebooks/UniMER_equilibre_colab.ipynb`, `UniMER_kaggle.ipynb`, `DEVA_descriptions_colab.ipynb` | premières tentatives sur Colab et Kaggle, abandonnées faute de GPU assez rapide ; non utilisées pour les résultats |
 
-Le notebook de la phase 1 (`TP_UniMER_MELD_local.ipynb`) n'est pas modifié : il reste la trace des résultats ci-dessus.
+Le notebook de la phase 1 (`TP_UniMER_MELD_local.ipynb`) n’est pas modifié : il reste la trace des résultats de la phase 1.
 
 ## Reproduire les résultats
+
+### Phase 1
 
 **Prérequis** : Python 3.11 ou 3.12, un compte Hugging Face, et la licence Gemma acceptée sur la [page du modèle](https://huggingface.co/google/gemma-3-4b-it).
 
@@ -316,6 +366,23 @@ jupyter lab notebooks/TP_UniMER_MELD_local.ipynb
 
 Pour utiliser le modèle entraîné sans le réentraîner, voir [`model/README.md`](model/README.md).
 
+### Phase 2
+
+Il faut un GPU NVIDIA d’au moins 40 Go de mémoire (nous avons utilisé une H100 80 Go) et la licence Gemma acceptée.
+
+```bash
+pip install -r requirements.txt
+python scripts/preparer_m3ed.py --racine <dossier>          # M3ED ; MELD et AkaCE se téléchargent seuls
+python scripts/lancer.py --lot A_meld --racine <dossier>    # un lot d’expériences
+python scripts/lancer.py --lot B_mosei --racine <dossier> --mosei   # --mosei : télécharge d’abord CMU-MOSEI
+python scripts/deva_audio.py --racine <dossier>             # descriptions de la voix pour MELD
+```
+
+Les lots sont définis dans `make_plan` de `src/unimer_lib.py` : `A_meld`, `B_mosei`, `B2_m3ed`, `C_acteurs`, `D_akace`, `E_deva`, `F_complements`, `G_deva_mosei`, `H_deva_akace`, `I_akace_article`. Un entraînement interrompu reprend à sa dernière sauvegarde, et un entraînement terminé est sauté.
+
+**Sans GPU**, le notebook `notebooks/Analyse_resultats.ipynb` refait les tableaux et la plupart des figures à partir des scores de `results/phase2/runs/`.
+
+
 ---
 
 ## Structure du dépôt
@@ -323,33 +390,29 @@ Pour utiliser le modèle entraîné sans le réentraîner, voir [`model/README.m
 ```
 .
 ├── README.md
+├── RAPPORT.md / RAPPORT.pdf          # rapport complet des deux phases
 ├── LICENSE                           # licence MIT
 ├── requirements.txt
-├── docs/
-│   └── PROTOCOLE.md                  # plan d'expériences de la phase 2
-├── scripts/
-│   └── lancer.py                     # lance un lot hors notebook
+├── docs/PROTOCOLE.md                 # plan d'expériences de la phase 2
 ├── src/
 │   ├── unimer_lib.py                 # code commun de la phase 2
-│   ├── mosei_folds.json              # découpage standard de CMU-MOSEI
-│   └── deva_descriptions.py          # descriptions de la voix et du visage (DEVA)
+│   ├── deva_descriptions.py          # descriptions de la voix et du visage (DEVA)
+│   └── mosei_folds.json              # découpage standard de CMU-MOSEI
+├── scripts/                          # lancement des lots, préparation de M3ED, extraction DEVA
 ├── notebooks/
 │   ├── TP_UniMER_MELD_local.ipynb   # phase 1 : notebook complet, exécuté, avec ses sorties
-│   ├── UniMER_equilibre_colab.ipynb # phase 2 : entraînements sur Colab
-│   ├── UniMER_kaggle.ipynb          # phase 2 : entraînements sur Kaggle
-│   ├── DEVA_descriptions_colab.ipynb# phase 2 : extraction des descriptions
-│   └── Analyse_resultats.ipynb      # phase 2 : analyse
+│   ├── Analyse_resultats.ipynb      # phase 2 : tableaux et figures
+│   └── …_colab.ipynb, …_kaggle.ipynb # phase 2 : premières tentatives, non utilisées
 ├── results/
-│   ├── resultats.csv                 # scores globaux et comparaison à l'article
-│   ├── rapport_par_classe.csv        # précision, rappel, F1 par émotion
-│   └── predictions_test.csv          # prédiction pour chaque réplique du test
-├── figures/                          # graphiques de l'analyse et de l'évaluation
+│   ├── resultats.csv, rapport_par_classe.csv, predictions_test.csv   # phase 1
+│   └── phase2/                       # tableaux de la phase 2 et runs/ : scores des 54 entraînements
+├── figures/                          # phase 1 ; phase2/ et rapport/ pour la phase 2
 └── model/
-    ├── README.md                     # fiche du modèle et code d'utilisation
-    └── head.pt                       # tête de classification entraînée (2 560 → 7)
+    ├── README.md                     # fiche du modèle de la phase 1 et code d'utilisation
+    └── head.pt                       # tête de classification de la phase 1 (2 560 → 7)
 ```
 
-Les adaptateurs LoRA (477 Mo) sont publiés sur Hugging Face : [seivd/gemma3-4b-lora-meld](https://huggingface.co/seivd/gemma3-4b-lora-meld).
+Les adaptateurs LoRA de la phase 1 (477 Mo) sont publiés sur Hugging Face : [seivd/gemma3-4b-lora-meld](https://huggingface.co/seivd/gemma3-4b-lora-meld). Ceux de la phase 2 sont dans un dépôt privé, disponible sur demande.
 
 ---
 
@@ -358,6 +421,7 @@ Les adaptateurs LoRA (477 Mo) sont publiés sur Hugging Face : [seivd/gemma3-4b-
 - **MELD** : Poria et al., *MELD: A Multimodal Multi-Party Dataset for Emotion Recognition in Conversations*, ACL 2019. Distribué sous licence GPL-3.0. Les fichiers de données ne sont pas inclus dans ce dépôt : le notebook les télécharge depuis le dépôt officiel.
 - **Âges des personnages** : estimations courantes de l'âge des personnages de *Friends* au premier épisode, et dates de naissance publiques des acteurs. Ces valeurs ne font pas partie de MELD.
 - **AkaCE** : Sasu et al., *Akan Cinematic Emotions (ACE)*, Findings of ACL 2025. Usage non commercial, redistribution interdite : ce dépôt n'en contient aucune donnée, seulement des scores agrégés.
+- **M3ED** : Zhao et al., *M3ED: Multi-modal Multi-scene Multi-label Emotional Dialogue Database*, ACL 2022.
 - **CMU-MOSEI** : Bagher Zadeh et al., ACL 2018. Annotations récupérées depuis un miroir des fichiers du SDK CMU, les liens officiels étant hors service.
 - **DEVA** : Wu et al., *Enriching Multimodal Sentiment Analysis through Textual Emotional Descriptions of Visual-Audio Content*, AAAI 2025.
 - **Gemma 3** : modèle de Google, utilisé selon les conditions d'utilisation de Gemma.
@@ -365,3 +429,5 @@ Les adaptateurs LoRA (477 Mo) sont publiés sur Hugging Face : [seivd/gemma3-4b-
 - **Poids par nombre effectif d'exemples** : Cui et al., *Class-Balanced Loss Based on Effective Number of Samples*, CVPR 2019.
 - **LoRA** : Hu et al., *LoRA: Low-Rank Adaptation of Large Language Models*, ICLR 2022.
 - **Ce dépôt** : code et analyses sous licence MIT (voir [`LICENSE`](LICENSE)). Le fichier `results/predictions_test.csv` reprend les répliques de MELD, qui restent sous licence GPL-3.0.
+- **QLoRA** : Dettmers et al., *QLoRA: Efficient Finetuning of Quantized LLMs*, NeurIPS 2023.
+- **IEMOCAP** (piste de la phase 2) : Busso et al., *IEMOCAP: Interactive emotional dyadic motion capture database*, Language Resources and Evaluation, 2008.

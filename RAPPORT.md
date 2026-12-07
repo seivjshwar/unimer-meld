@@ -226,7 +226,7 @@ La phase 1 avait reproduit UniMER sur MELD, en texte seul, avec une agrégation 
 - **Modèle commun** : Gemma-3-4B-it gelé, compressé en 4 bits (QLoRA), LoRA r = 64, contexte de 8 répliques, 1 époque (3 pour AkaCE, plus petit), lot effectif de 48.
 - **Variantes** : référence gelée, S0, S1, S1h et S2 (tableau de l’étape 6).
 - **Graines** : 3 (42, 123, 456) pour les variantes comparées entre elles ; S0, et S1 sur MELD, n’en ont qu’une.
-- **Descriptions DEVA** (article fourni avec le projet) : la voix et le visage sont résumés en une phrase ajoutée à l’entrée (`[MMS] …`).
+- **Descriptions DEVA** (Wu et al., 2025) : la voix et le visage sont résumés en une phrase ajoutée à l’entrée (`[MMS] …`).
   - Voix : hauteur, intensité, jitter et shimmer (openSMILE), classés bas, normal ou haut selon les tertiles du jeu d’entraînement.
   - Visage : unités d’action d’OpenFace présentes au moins 3 images de suite ; on garde les 4 plus longues.
   - MELD et AkaCE : voix depuis l’audio. MOSEI : voix et visage depuis les caractéristiques fournies par ses auteurs.
@@ -369,16 +369,16 @@ Nous attendions l’inverse : des expressions jouées, plus marquées, devaient 
 
 ## 9. Références
 
+- Bagher Zadeh, A. et al. (2018). Multimodal Language Analysis in the Wild: CMU-MOSEI Dataset and Interpretable Dynamic Fusion Graph. *ACL*.
 - Busso, C. et al. (2008). IEMOCAP: Interactive emotional dyadic motion capture database. *Language Resources and Evaluation*.
 - Cui, Y., Jia, M., Lin, T.-Y., Song, Y. et Belongie, S. (2019). Class-Balanced Loss Based on Effective Number of Samples. *CVPR*.
-- DEVA (2025). Descriptions textuelles de la voix et du visage pour l’analyse multimodale (article fourni avec le projet).
 - Dettmers, T., Pagnoni, A., Holtzman, A. et Zettlemoyer, L. (2023). QLoRA: Efficient Finetuning of Quantized LLMs. *NeurIPS*.
 - Gemma Team (2025). Gemma 3 Technical Report.
 - Hu, E. J. et al. (2022). LoRA: Low-Rank Adaptation of Large Language Models. *ICLR*.
 - Poria, S. et al. (2019). MELD: A Multimodal Multi-Party Dataset for Emotion Recognition in Conversations. *ACL*.
 - Qin et Anastasiu (2026). UniMER: Multilingual Multimodal Emotion Recognition with Prototype-Guided Attention Pooling. *EMNLP*.
-- Sasu, D. et al. (2025). AkaCE: Akan Conversation Emotion Dataset.
-- Zadeh, A. et al. (2018). Multimodal Language Analysis in the Wild: CMU-MOSEI Dataset and Interpretable Dynamic Fusion Graph. *ACL*.
+- Sasu, D. et al. (2025). Akan Cinematic Emotions (ACE). *Findings of ACL*.
+- Wu et al. (2025). Enriching Multimodal Sentiment Analysis through Textual Emotional Descriptions of Visual-Audio Content (DEVA). *AAAI*.
 - Zhao, J. et al. (2022). M3ED: Multi-modal Multi-scene Multi-label Emotional Dialogue Database. *ACL*.
 
 ---
