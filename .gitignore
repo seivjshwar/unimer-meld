@@ -11,3 +11,7 @@ sorties_unimer/
 model/lora/
 *.safetensors
 *.bin
+
+# Résultats RunPod (contiennent des données d'AkaCE : redistribution interdite)
+resultats/
+resultats.tar.gz

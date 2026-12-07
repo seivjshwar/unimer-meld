@@ -1,0 +1,8 @@
+,vraie part (%),part prédite (%),F1 (%)
+neutral,48.1,36.7,48.6
+anger,13.2,13.8,24.1
+disgust,2.6,2.6,8.8
+fear,1.9,4.0,5.2
+joy,15.4,18.1,27.0
+sadness,8.0,10.9,20.7
+surprise,10.8,13.8,25.2

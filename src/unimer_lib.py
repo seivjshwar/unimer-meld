@@ -1053,7 +1053,8 @@ def collect_runs(out_dir: str):
         row = {'run': name, 'dataset': c['dataset'], 'variant': c['variant'], 'seed': c['seed'],
                'descriptions': c['descriptions'] or 'texte', 'speaker': c['use_speaker'],
                'sans': c['exclude_speaker'] or '', 'quick': c['quick'],
-               'echelle': 'enonce' if c.get('tag') == 'petit' else 'article'}
+               'echelle': 'enonce' if c.get('tag') == 'petit' else 'article',
+               'tag': '' if c.get('tag') in (None, 'petit') else c['tag']}      # autre configuration (ex. ctx2b24)
         for split in ['test']:
             if split not in r:
                 continue
