@@ -4,7 +4,10 @@ Reproduction, en texte seul et sur un Mac, de la méthode **UniMER** (EMNLP 2026
 
 **Résultat sur le jeu de test MELD (2 610 répliques) : 64,7 % d'accuracy, 64,6 % de F1 pondéré, 46,3 % de F1 macro**, contre 9,3 % de F1 macro pour un modèle qui répond toujours « neutre ».
 
-Projet réalisé dans le cadre du cours de Deep Learning (ING5, semestre 9).
+Projet réalisé dans le cadre du cours de Deep Learning (ING5, semestre 9), par Saifeddine SAYAH, Éloïse HENRY, Valentine BOURY et Ragulan URUTHIRAKUMARAN.
+
+> **Rapport complet des phases 1 et 2 : [RAPPORT.md](RAPPORT.md) (version PDF : [RAPPORT.pdf](RAPPORT.pdf)).**
+
 
 ---
 
@@ -18,7 +21,7 @@ Projet réalisé dans le cadre du cours de Deep Learning (ING5, semestre 9).
 6. [Analyse exploratoire des données](#analyse-exploratoire-des-données)
 7. [Analyse des erreurs](#analyse-des-erreurs)
 8. [Limites et pistes d'amélioration](#limites-et-pistes-damélioration)
-9. [Phase 2 (en cours) : équilibre des classes et émotions jouées](#phase-2-en-cours--équilibre-des-classes-et-émotions-jouées)
+9. [Phase 2 : équilibre des classes et émotions jouées](#phase-2--équilibre-des-classes-et-émotions-jouées)
 10. [Reproduire les résultats](#reproduire-les-résultats)
 11. [Structure du dépôt](#structure-du-dépôt)
 12. [Données, licences et références](#données-licences-et-références)
@@ -268,7 +271,10 @@ Les dialogues comptent 9 répliques en médiane. Avec 8 répliques de contexte, 
 
 ---
 
-## Phase 2 (en cours) : équilibre des classes et émotions jouées
+## Phase 2 : équilibre des classes et émotions jouées
+
+> **Rapport complet des phases 1 et 2 : [RAPPORT.md](RAPPORT.md) (version PDF : [RAPPORT.pdf](RAPPORT.pdf)).**
+
 
 La phase 2 élargit le projet à deux questions, détaillées dans [`docs/PROTOCOLE.md`](docs/PROTOCOLE.md) :
 
