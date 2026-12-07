@@ -15,3 +15,4 @@ model/lora/
 # Résultats RunPod (contiennent des données d'AkaCE : redistribution interdite)
 resultats/
 resultats.tar.gz
+akace_ctx2.tar.gz
