@@ -1,0 +1,789 @@
+{
+ "config": {
+  "dataset": "meld",
+  "variant": "S2",
+  "seed": 456,
+  "model_id": "google/gemma-3-4b-it",
+  "k_ctx": 8,
+  "use_speaker": false,
+  "descriptions": "aed",
+  "exclude_speaker": null,
+  "eval_on": [],
+  "lora_r": 64,
+  "lora_alpha": 128,
+  "lora_scope": "all",
+  "quantize": null,
+  "n_dev": null,
+  "max_len": 512,
+  "batch": 8,
+  "effective_batch": 48,
+  "epochs": 1,
+  "lr": 5e-05,
+  "head_lr": 0.0002,
+  "warmup": 0.1,
+  "label_smoothing": 0.15,
+  "beta": 0.9999,
+  "save_every": 25,
+  "n_train": null,
+  "quick": false,
+  "keep_adapter": false,
+  "tag": ""
+ },
+ "name": "meld_S2_s456_aed",
+ "labels": [
+  "neutral",
+  "anger",
+  "disgust",
+  "fear",
+  "joy",
+  "sadness",
+  "surprise"
+ ],
+ "minutes_entrainement_session": 7.84272,
+ "materiel": {
+  "gpu": "NVIDIA H100 80GB HBM3",
+  "quantification_4bits": true,
+  "calcul": "torch.bfloat16",
+  "lots": 8,
+  "gradient_checkpointing": false
+ },
+ "n_train": 9989,
+ "perte_finale": 1.92003,
+ "dev": {
+  "n": 1109,
+  "acc": 0.58792,
+  "wf1": 0.61419,
+  "mf1": 0.50242,
+  "f1_par_classe": {
+   "neutral": 0.70162,
+   "anger": 0.55197,
+   "disgust": 0.23529,
+   "fear": 0.275,
+   "joy": 0.5875,
+   "sadness": 0.50893,
+   "surprise": 0.65663
+  },
+  "confusion": [
+   [
+    281,
+    18,
+    30,
+    40,
+    37,
+    29,
+    35
+   ],
+   [
+    13,
+    77,
+    15,
+    11,
+    8,
+    15,
+    14
+   ],
+   [
+    1,
+    2,
+    12,
+    3,
+    0,
+    2,
+    2
+   ],
+   [
+    2,
+    4,
+    0,
+    22,
+    3,
+    1,
+    8
+   ],
+   [
+    25,
+    7,
+    7,
+    15,
+    94,
+    5,
+    10
+   ],
+   [
+    6,
+    6,
+    9,
+    24,
+    5,
+    57,
+    4
+   ],
+   [
+    3,
+    12,
+    7,
+    5,
+    10,
+    4,
+    109
+   ]
+  ],
+  "absorption_majoritaire": 0.07825
+ },
+ "test": {
+  "n": 2610,
+  "acc": 0.60038,
+  "wf1": 0.62943,
+  "mf1": 0.49138,
+  "f1_par_classe": {
+   "neutral": 0.71814,
+   "anger": 0.56025,
+   "disgust": 0.27273,
+   "fear": 0.21127,
+   "joy": 0.65366,
+   "sadness": 0.43792,
+   "surprise": 0.58567
+  },
+  "confusion": [
+   [
+    772,
+    40,
+    72,
+    102,
+    88,
+    95,
+    87
+   ],
+   [
+    28,
+    179,
+    35,
+    27,
+    21,
+    21,
+    34
+   ],
+   [
+    7,
+    10,
+    33,
+    3,
+    2,
+    8,
+    5
+   ],
+   [
+    6,
+    1,
+    1,
+    30,
+    2,
+    5,
+    5
+   ],
+   [
+    43,
+    20,
+    10,
+    22,
+    268,
+    8,
+    31
+   ],
+   [
+    22,
+    22,
+    13,
+    35,
+    8,
+    97,
+    11
+   ],
+   [
+    16,
+    22,
+    10,
+    15,
+    29,
+    1,
+    188
+   ]
+  ],
+  "absorption_majoritaire": 0.0901
+ },
+ "par_locuteur": {
+  "Joey": {
+   "n": 411,
+   "acc": 0.58637,
+   "mf1": 0.46644
+  },
+  "Chandler": {
+   "n": 379,
+   "acc": 0.55937,
+   "mf1": 0.462
+  },
+  "Ross": {
+   "n": 373,
+   "acc": 0.6193,
+   "mf1": 0.55392
+  },
+  "Rachel": {
+   "n": 356,
+   "acc": 0.61798,
+   "mf1": 0.50874
+  },
+  "Monica": {
+   "n": 346,
+   "acc": 0.56358,
+   "mf1": 0.44727
+  },
+  "Phoebe": {
+   "n": 291,
+   "acc": 0.61512,
+   "mf1": 0.52059
+  }
+ },
+ "divergence_attention_JS": 0.33808,
+ "exemples_attention": [
+  {
+   "uid": "test_0_0",
+   "top_tokens": {
+    "neutral": [
+     "▁jitter",
+     "▁loudness",
+     "▁shimmer",
+     ".",
+     "▁a"
+    ],
+    "anger": [
+     "▁on",
+     "▁jitter",
+     "▁tone",
+     "re",
+     "▁Why"
+    ],
+    "disgust": [
+     "▁made",
+     ":",
+     "▁low",
+     "M",
+     "▁a"
+    ],
+    "fear": [
+     "▁speaker",
+     "▁tone",
+     ":",
+     "▁a",
+     ","
+    ],
+    "joy": [
+     "▁made",
+     "▁low",
+     "▁low",
+     ".",
+     ":"
+    ],
+    "sadness": [
+     "▁speaker",
+     "▁made",
+     "▁such",
+     "▁a",
+     "▁tone"
+    ],
+    "surprise": [
+     "▁on",
+     "▁low",
+     "▁low",
+     "re",
+     "▁all"
+    ]
+   }
+  },
+  {
+   "uid": "test_0_1",
+   "top_tokens": {
+    "neutral": [
+     "▁can",
+     "▁can",
+     ",",
+     "▁is",
+     "▁The"
+    ],
+    "anger": [
+     "▁if",
+     "▁on",
+     "▁can",
+     "▁missing",
+     ","
+    ],
+    "disgust": [
+     "▁made",
+     ":",
+     "▁a",
+     "▁normal",
+     "▁normal"
+    ],
+    "fear": [
+     "▁speaker",
+     "▁tone",
+     ":",
+     ".",
+     "▁a"
+    ],
+    "joy": [
+     "▁made",
+     ".",
+     "▁speaker",
+     "▁The",
+     "▁such"
+    ],
+    "sadness": [
+     "▁speaker",
+     "▁made",
+     "▁such",
+     "▁tone",
+     "MS"
+    ],
+    "surprise": [
+     ",",
+     "▁on",
+     "▁like",
+     "▁speaker",
+     "▁them"
+    ]
+   }
+  },
+  {
+   "uid": "test_0_2",
+   "top_tokens": {
+    "neutral": [
+     "▁can",
+     "▁can",
+     "?",
+     "]",
+     "▁The"
+    ],
+    "anger": [
+     "▁if",
+     "▁on",
+     "s",
+     "▁can",
+     "▁The"
+    ],
+    "disgust": [
+     "▁made",
+     "▁a",
+     ".",
+     ":",
+     "▁such"
+    ],
+    "fear": [
+     "▁speaker",
+     "▁tone",
+     ":",
+     "▁a",
+     "▁she"
+    ],
+    "joy": [
+     "▁The",
+     "▁made",
+     "▁low",
+     "]",
+     "▁such"
+    ],
+    "sadness": [
+     "▁speaker",
+     "▁made",
+     "▁such",
+     ".",
+     "▁a"
+    ],
+    "surprise": [
+     "▁low",
+     "▁on",
+     "▁them",
+     ",",
+     "▁one"
+    ]
+   }
+  },
+  {
+   "uid": "test_1_0",
+   "top_tokens": {
+    "neutral": [
+     "▁can",
+     "▁do",
+     "]",
+     ",",
+     "▁it"
+    ],
+    "anger": [
+     "▁jitter",
+     "▁The",
+     ",",
+     "▁can",
+     ","
+    ],
+    "disgust": [
+     ":",
+     "MS",
+     ".",
+     "▁made",
+     ","
+    ],
+    "fear": [
+     "▁speaker",
+     ".",
+     ":",
+     ",",
+     ","
+    ],
+    "joy": [
+     "▁made",
+     "▁such",
+     "▁The",
+     "▁high",
+     "▁pitch"
+    ],
+    "sadness": [
+     "▁speaker",
+     "MS",
+     "▁made",
+     "▁tone",
+     "."
+    ],
+    "surprise": [
+     "▁do",
+     "▁normal",
+     "▁pitch",
+     "▁tone",
+     ":"
+    ]
+   }
+  },
+  {
+   "uid": "test_1_1",
+   "top_tokens": {
+    "neutral": [
+     "▁can",
+     "▁do",
+     "!",
+     "]",
+     "▁you"
+    ],
+    "anger": [
+     "▁can",
+     "▁jitter",
+     "!",
+     "▁Push",
+     ","
+    ],
+    "disgust": [
+     "▁made",
+     ":",
+     "▁a",
+     ".",
+     ","
+    ],
+    "fear": [
+     "▁speaker",
+     "▁tone",
+     "▁a",
+     ":",
+     ","
+    ],
+    "joy": [
+     "▁made",
+     "▁high",
+     "▁tone",
+     "▁high",
+     ":"
+    ],
+    "sadness": [
+     "▁speaker",
+     "▁made",
+     "▁tone",
+     "▁such",
+     "MS"
+    ],
+    "surprise": [
+     "▁do",
+     "▁can",
+     "▁it",
+     "▁you",
+     ","
+    ]
+   }
+  },
+  {
+   "uid": "test_1_2",
+   "top_tokens": {
+    "neutral": [
+     "▁can",
+     "▁do",
+     ".",
+     "]",
+     ","
+    ],
+    "anger": [
+     "em",
+     ",",
+     "▁harder",
+     "▁can",
+     "▁jitter"
+    ],
+    "disgust": [
+     ":",
+     "▁made",
+     ".",
+     "▁a",
+     "▁high"
+    ],
+    "fear": [
+     "▁speaker",
+     ".",
+     ":",
+     "▁tone",
+     ","
+    ],
+    "joy": [
+     ".",
+     "▁made",
+     "▁tone",
+     "▁high",
+     "▁high"
+    ],
+    "sadness": [
+     "▁speaker",
+     "▁tone",
+     "▁made",
+     "MS",
+     "▁such"
+    ],
+    "surprise": [
+     "▁do",
+     "▁can",
+     "▁it",
+     "▁normal",
+     "▁you"
+    ]
+   }
+  },
+  {
+   "uid": "test_1_3",
+   "top_tokens": {
+    "neutral": [
+     "▁can",
+     "▁do",
+     "]",
+     "!",
+     "▁out"
+    ],
+    "anger": [
+     ",",
+     "▁can",
+     "em",
+     ",",
+     "▁out"
+    ],
+    "disgust": [
+     ":",
+     ".",
+     "▁made",
+     ",",
+     "▁high"
+    ],
+    "fear": [
+     "▁speaker",
+     ":",
+     ".",
+     "▁tone",
+     ","
+    ],
+    "joy": [
+     ".",
+     "▁tone",
+     "▁made",
+     "▁high",
+     ":"
+    ],
+    "sadness": [
+     "▁speaker",
+     "MS",
+     ".",
+     "▁tone",
+     "▁made"
+    ],
+    "surprise": [
+     "▁do",
+     "▁out",
+     "▁can",
+     "▁out",
+     "▁it"
+    ]
+   }
+  },
+  {
+   "uid": "test_1_4",
+   "top_tokens": {
+    "neutral": [
+     "▁can",
+     "▁do",
+     "]",
+     "s",
+     "▁really"
+    ],
+    "anger": [
+     ",",
+     ",",
+     "▁ball",
+     ",",
+     "▁can"
+    ],
+    "disgust": [
+     ".",
+     ":",
+     "▁made",
+     ",",
+     "▁a"
+    ],
+    "fear": [
+     "▁speaker",
+     ":",
+     ".",
+     "▁tone",
+     ","
+    ],
+    "joy": [
+     "▁made",
+     ".",
+     "▁tone",
+     ":",
+     "▁The"
+    ],
+    "sadness": [
+     "▁speaker",
+     "▁[",
+     "UT",
+     "▁made",
+     "."
+    ],
+    "surprise": [
+     "▁do",
+     "▁can",
+     "▁ball",
+     "▁out",
+     "▁that"
+    ]
+   }
+  },
+  {
+   "uid": "test_1_5",
+   "top_tokens": {
+    "neutral": [
+     "▁can",
+     "▁do",
+     ".",
+     "yeah",
+     "]"
+    ],
+    "anger": [
+     ",",
+     "▁The",
+     "yeah",
+     ",",
+     "▁ball"
+    ],
+    "disgust": [
+     "▁made",
+     ".",
+     "▁a",
+     ":",
+     "▁high"
+    ],
+    "fear": [
+     "▁tone",
+     "▁speaker",
+     ".",
+     "▁The",
+     ":"
+    ],
+    "joy": [
+     "▁low",
+     ".",
+     "▁tone",
+     "]",
+     "▁made"
+    ],
+    "sadness": [
+     "▁speaker",
+     ".",
+     "▁made",
+     "▁tone",
+     "▁such"
+    ],
+    "surprise": [
+     "▁do",
+     "▁low",
+     "▁high",
+     "▁normal",
+     "▁pitch"
+    ]
+   }
+  },
+  {
+   "uid": "test_1_6",
+   "top_tokens": {
+    "neutral": [
+     "▁can",
+     "▁do",
+     "!",
+     "s",
+     "▁that"
+    ],
+    "anger": [
+     ",",
+     ",",
+     "▁ball",
+     ",",
+     "▁can"
+    ],
+    "disgust": [
+     ":",
+     ".",
+     "▁made",
+     "▁a",
+     "▁such"
+    ],
+    "fear": [
+     "▁speaker",
+     "▁tone",
+     ":",
+     "▁a",
+     "."
+    ],
+    "joy": [
+     "▁The",
+     "▁made",
+     ":",
+     ".",
+     "▁tone"
+    ],
+    "sadness": [
+     "▁speaker",
+     "▁made",
+     ".",
+     "MS",
+     "▁tone"
+    ],
+    "surprise": [
+     "▁do",
+     "▁can",
+     "▁ball",
+     "▁out",
+     "▁that"
+    ]
+   }
+  }
+ ]
+}

@@ -1,0 +1,123 @@
+{
+ "config": {
+  "dataset": "meld",
+  "variant": "frozen_lr",
+  "seed": 42,
+  "model_id": "google/gemma-3-4b-it",
+  "k_ctx": 8,
+  "use_speaker": false,
+  "descriptions": null,
+  "exclude_speaker": null,
+  "eval_on": [],
+  "lora_r": 64,
+  "lora_alpha": 128,
+  "lora_scope": "all",
+  "quantize": null,
+  "n_dev": null,
+  "max_len": 512,
+  "batch": null,
+  "effective_batch": 48,
+  "epochs": 1,
+  "lr": 5e-05,
+  "head_lr": 0.0002,
+  "warmup": 0.1,
+  "label_smoothing": 0.15,
+  "beta": 0.9999,
+  "save_every": 25,
+  "n_train": null,
+  "quick": false,
+  "keep_adapter": false,
+  "tag": ""
+ },
+ "name": "meld_frozen_lr_s42",
+ "labels": [
+  "neutral",
+  "anger",
+  "disgust",
+  "fear",
+  "joy",
+  "sadness",
+  "surprise"
+ ],
+ "test": {
+  "n": 2610,
+  "acc": 0.33831,
+  "wf1": 0.35414,
+  "mf1": 0.22801,
+  "f1_par_classe": {
+   "neutral": 0.48578,
+   "anger": 0.24113,
+   "disgust": 0.08824,
+   "fear": 0.05195,
+   "joy": 0.26971,
+   "sadness": 0.2069,
+   "surprise": 0.25234
+  },
+  "confusion": [
+   [
+    538,
+    153,
+    28,
+    55,
+    210,
+    124,
+    148
+   ],
+   [
+    101,
+    85,
+    13,
+    18,
+    46,
+    35,
+    47
+   ],
+   [
+    33,
+    8,
+    6,
+    1,
+    7,
+    5,
+    8
+   ],
+   [
+    16,
+    13,
+    1,
+    4,
+    7,
+    6,
+    3
+   ],
+   [
+    124,
+    51,
+    11,
+    6,
+    118,
+    38,
+    54
+   ],
+   [
+    73,
+    22,
+    2,
+    7,
+    33,
+    51,
+    20
+   ],
+   [
+    74,
+    28,
+    7,
+    13,
+    52,
+    26,
+    81
+   ]
+  ],
+  "absorption_majoritaire": 0.31093
+ }
+}

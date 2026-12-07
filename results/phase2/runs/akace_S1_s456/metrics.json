@@ -1,0 +1,214 @@
+{
+ "config": {
+  "dataset": "akace",
+  "variant": "S1",
+  "seed": 456,
+  "model_id": "google/gemma-3-4b-it",
+  "k_ctx": 8,
+  "use_speaker": false,
+  "descriptions": null,
+  "exclude_speaker": null,
+  "eval_on": [],
+  "lora_r": 64,
+  "lora_alpha": 128,
+  "lora_scope": "all",
+  "quantize": null,
+  "n_dev": null,
+  "max_len": 512,
+  "batch": 8,
+  "effective_batch": 48,
+  "epochs": 3,
+  "lr": 5e-05,
+  "head_lr": 0.0002,
+  "warmup": 0.1,
+  "label_smoothing": 0.15,
+  "beta": 0.9999,
+  "save_every": 25,
+  "n_train": null,
+  "quick": false,
+  "keep_adapter": false,
+  "tag": ""
+ },
+ "name": "akace_S1_s456",
+ "labels": [
+  "neutral",
+  "anger",
+  "disgust",
+  "fear",
+  "joy",
+  "sadness",
+  "surprise"
+ ],
+ "minutes_entrainement_session": 8.41069,
+ "materiel": {
+  "gpu": "NVIDIA H100 80GB HBM3",
+  "quantification_4bits": true,
+  "calcul": "torch.bfloat16",
+  "lots": 8,
+  "gradient_checkpointing": false
+ },
+ "n_train": 4484,
+ "perte_finale": 1.89063,
+ "dev": {
+  "n": 935,
+  "acc": 0.17647,
+  "wf1": 0.19921,
+  "mf1": 0.11202,
+  "f1_par_classe": {
+   "neutral": 0.29333,
+   "anger": 0.01724,
+   "disgust": 0.13453,
+   "fear": 0.02174,
+   "joy": 0.224,
+   "sadness": 0.03175,
+   "surprise": 0.06154
+  },
+  "confusion": [
+   [
+    99,
+    0,
+    328,
+    44,
+    24,
+    3,
+    17
+   ],
+   [
+    7,
+    1,
+    89,
+    9,
+    1,
+    1,
+    5
+   ],
+   [
+    16,
+    0,
+    45,
+    2,
+    1,
+    0,
+    2
+   ],
+   [
+    2,
+    0,
+    10,
+    1,
+    1,
+    0,
+    1
+   ],
+   [
+    11,
+    0,
+    37,
+    8,
+    14,
+    0,
+    3
+   ],
+   [
+    12,
+    1,
+    37,
+    3,
+    1,
+    1,
+    3
+   ],
+   [
+    13,
+    1,
+    57,
+    10,
+    10,
+    0,
+    4
+   ]
+  ],
+  "absorption_majoritaire": 0.14524
+ },
+ "test": {
+  "n": 728,
+  "acc": 0.08516,
+  "wf1": 0.10528,
+  "mf1": 0.06639,
+  "f1_par_classe": {
+   "neutral": 0.19424,
+   "anger": 0.09709,
+   "disgust": 0.06015,
+   "fear": 0.0274,
+   "joy": 0.05,
+   "sadness": 0.01681,
+   "surprise": 0.01905
+  },
+  "confusion": [
+   [
+    27,
+    5,
+    150,
+    23,
+    4,
+    5,
+    11
+   ],
+   [
+    5,
+    15,
+    203,
+    15,
+    1,
+    10,
+    26
+   ],
+   [
+    3,
+    2,
+    16,
+    2,
+    0,
+    0,
+    4
+   ],
+   [
+    1,
+    6,
+    6,
+    1,
+    0,
+    0,
+    0
+   ],
+   [
+    4,
+    1,
+    14,
+    7,
+    1,
+    0,
+    2
+   ],
+   [
+    8,
+    2,
+    76,
+    7,
+    3,
+    1,
+    6
+   ],
+   [
+    5,
+    3,
+    40,
+    4,
+    2,
+    0,
+    1
+   ]
+  ],
+  "absorption_majoritaire": 0.04194
+ }
+}

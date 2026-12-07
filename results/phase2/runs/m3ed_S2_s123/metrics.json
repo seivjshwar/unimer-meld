@@ -1,0 +1,247 @@
+{
+ "config": {
+  "dataset": "m3ed",
+  "variant": "S2",
+  "seed": 123,
+  "model_id": "google/gemma-3-4b-it",
+  "k_ctx": 8,
+  "use_speaker": false,
+  "descriptions": null,
+  "exclude_speaker": null,
+  "eval_on": [],
+  "lora_r": 64,
+  "lora_alpha": 128,
+  "lora_scope": "all",
+  "quantize": null,
+  "n_dev": null,
+  "max_len": 512,
+  "batch": 8,
+  "effective_batch": 48,
+  "epochs": 1,
+  "lr": 5e-05,
+  "head_lr": 0.0002,
+  "warmup": 0.1,
+  "label_smoothing": 0.15,
+  "beta": 0.9999,
+  "save_every": 25,
+  "n_train": null,
+  "quick": false,
+  "keep_adapter": false,
+  "tag": ""
+ },
+ "name": "m3ed_S2_s123",
+ "labels": [
+  "neutral",
+  "anger",
+  "disgust",
+  "fear",
+  "joy",
+  "sadness",
+  "surprise"
+ ],
+ "minutes_entrainement_session": 11.04961,
+ "materiel": {
+  "gpu": "NVIDIA H100 80GB HBM3",
+  "quantification_4bits": true,
+  "calcul": "torch.bfloat16",
+  "lots": 8,
+  "gradient_checkpointing": false
+ },
+ "n_train": 17365,
+ "perte_finale": 1.92055,
+ "dev": {
+  "n": 3586,
+  "acc": 0.44618,
+  "wf1": 0.46348,
+  "mf1": 0.37724,
+  "f1_par_classe": {
+   "neutral": 0.52415,
+   "anger": 0.53104,
+   "disgust": 0.24242,
+   "fear": 0.04795,
+   "joy": 0.42839,
+   "sadness": 0.38188,
+   "surprise": 0.48485
+  },
+  "confusion": [
+   [
+    624,
+    118,
+    89,
+    116,
+    172,
+    147,
+    67
+   ],
+   [
+    95,
+    402,
+    107,
+    34,
+    26,
+    100,
+    37
+   ],
+   [
+    52,
+    73,
+    76,
+    18,
+    10,
+    18,
+    16
+   ],
+   [
+    9,
+    6,
+    2,
+    7,
+    3,
+    5,
+    7
+   ],
+   [
+    107,
+    9,
+    38,
+    21,
+    172,
+    18,
+    25
+   ],
+   [
+    149,
+    98,
+    46,
+    53,
+    26,
+    215,
+    27
+   ],
+   [
+    12,
+    7,
+    6,
+    4,
+    4,
+    9,
+    104
+   ]
+  ],
+  "absorption_majoritaire": 0.18819
+ },
+ "test": {
+  "n": 3498,
+  "acc": 0.44683,
+  "wf1": 0.46632,
+  "mf1": 0.38466,
+  "f1_par_classe": {
+   "neutral": 0.50762,
+   "anger": 0.54357,
+   "disgust": 0.23413,
+   "fear": 0.10876,
+   "joy": 0.41325,
+   "sadness": 0.38798,
+   "surprise": 0.4973
+  },
+  "confusion": [
+   [
+    566,
+    89,
+    108,
+    83,
+    176,
+    165,
+    54
+   ],
+   [
+    144,
+    446,
+    94,
+    59,
+    15,
+    152,
+    47
+   ],
+   [
+    40,
+    38,
+    59,
+    11,
+    18,
+    9,
+    11
+   ],
+   [
+    12,
+    9,
+    2,
+    18,
+    2,
+    15,
+    5
+   ],
+   [
+    105,
+    13,
+    21,
+    17,
+    156,
+    24,
+    19
+   ],
+   [
+    114,
+    82,
+    30,
+    77,
+    25,
+    226,
+    15
+   ],
+   [
+    8,
+    7,
+    4,
+    3,
+    8,
+    5,
+    92
+   ]
+  ],
+  "absorption_majoritaire": 0.18742
+ },
+ "par_locuteur": {
+  "初礼": {
+   "n": 190,
+   "acc": 0.46842,
+   "mf1": 0.41673
+  },
+  "毕胜男": {
+   "n": 174,
+   "acc": 0.50575,
+   "mf1": 0.34553
+  },
+  "陈小希": {
+   "n": 149,
+   "acc": 0.46309,
+   "mf1": 0.40933
+  },
+  "姚澜妈妈": {
+   "n": 140,
+   "acc": 0.42857,
+   "mf1": 0.26603
+  },
+  "姚澜": {
+   "n": 118,
+   "acc": 0.47458,
+   "mf1": 0.37984
+  },
+  "苏明成": {
+   "n": 115,
+   "acc": 0.38261,
+   "mf1": 0.24723
+  }
+ },
+ "divergence_attention_JS": 0.47202
+}

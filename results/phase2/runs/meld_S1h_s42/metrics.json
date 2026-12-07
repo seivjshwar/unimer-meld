@@ -1,0 +1,369 @@
+{
+ "config": {
+  "dataset": "meld",
+  "variant": "S1h",
+  "seed": 42,
+  "model_id": "google/gemma-3-4b-it",
+  "k_ctx": 8,
+  "use_speaker": false,
+  "descriptions": null,
+  "exclude_speaker": null,
+  "eval_on": [],
+  "lora_r": 64,
+  "lora_alpha": 128,
+  "lora_scope": "all",
+  "quantize": null,
+  "n_dev": null,
+  "max_len": 512,
+  "batch": 8,
+  "effective_batch": 48,
+  "epochs": 1,
+  "lr": 5e-05,
+  "head_lr": 0.0002,
+  "warmup": 0.1,
+  "label_smoothing": 0.15,
+  "beta": 0.9999,
+  "save_every": 25,
+  "n_train": null,
+  "quick": false,
+  "keep_adapter": false,
+  "tag": ""
+ },
+ "name": "meld_S1h_s42",
+ "labels": [
+  "neutral",
+  "anger",
+  "disgust",
+  "fear",
+  "joy",
+  "sadness",
+  "surprise"
+ ],
+ "minutes_entrainement_session": 6.45029,
+ "materiel": {
+  "gpu": "NVIDIA H100 80GB HBM3",
+  "quantification_4bits": true,
+  "calcul": "torch.bfloat16",
+  "lots": 8,
+  "gradient_checkpointing": false
+ },
+ "n_train": 9989,
+ "perte_finale": 1.97914,
+ "dev": {
+  "n": 1109,
+  "acc": 0.56357,
+  "wf1": 0.59564,
+  "mf1": 0.47328,
+  "f1_par_classe": {
+   "neutral": 0.69925,
+   "anger": 0.46875,
+   "disgust": 0.256,
+   "fear": 0.16049,
+   "joy": 0.61818,
+   "sadness": 0.49107,
+   "surprise": 0.6192
+  },
+  "confusion": [
+   [
+    279,
+    10,
+    32,
+    61,
+    31,
+    27,
+    30
+   ],
+   [
+    12,
+    60,
+    27,
+    13,
+    9,
+    17,
+    15
+   ],
+   [
+    0,
+    0,
+    16,
+    1,
+    1,
+    2,
+    2
+   ],
+   [
+    2,
+    6,
+    4,
+    13,
+    3,
+    3,
+    9
+   ],
+   [
+    23,
+    6,
+    5,
+    13,
+    102,
+    6,
+    8
+   ],
+   [
+    10,
+    5,
+    12,
+    13,
+    7,
+    55,
+    9
+   ],
+   [
+    2,
+    16,
+    7,
+    8,
+    14,
+    3,
+    100
+   ]
+  ],
+  "absorption_majoritaire": 0.07668
+ },
+ "test": {
+  "n": 2610,
+  "acc": 0.56628,
+  "wf1": 0.59945,
+  "mf1": 0.46811,
+  "f1_par_classe": {
+   "neutral": 0.68061,
+   "anger": 0.49387,
+   "disgust": 0.30657,
+   "fear": 0.14154,
+   "joy": 0.63785,
+   "sadness": 0.41929,
+   "surprise": 0.59706
+  },
+  "confusion": [
+   [
+    716,
+    34,
+    66,
+    143,
+    104,
+    114,
+    79
+   ],
+   [
+    29,
+    141,
+    57,
+    40,
+    28,
+    25,
+    25
+   ],
+   [
+    5,
+    5,
+    42,
+    8,
+    1,
+    4,
+    3
+   ],
+   [
+    7,
+    1,
+    3,
+    23,
+    2,
+    10,
+    4
+   ],
+   [
+    48,
+    12,
+    13,
+    14,
+    273,
+    13,
+    29
+   ],
+   [
+    27,
+    17,
+    11,
+    30,
+    14,
+    100,
+    9
+   ],
+   [
+    16,
+    16,
+    14,
+    17,
+    32,
+    3,
+    183
+   ]
+  ],
+  "absorption_majoritaire": 0.09749
+ },
+ "par_locuteur": {
+  "Joey": {
+   "n": 411,
+   "acc": 0.56448,
+   "mf1": 0.45502
+  },
+  "Chandler": {
+   "n": 379,
+   "acc": 0.55409,
+   "mf1": 0.45084
+  },
+  "Ross": {
+   "n": 373,
+   "acc": 0.55764,
+   "mf1": 0.4809
+  },
+  "Rachel": {
+   "n": 356,
+   "acc": 0.58146,
+   "mf1": 0.50566
+  },
+  "Monica": {
+   "n": 346,
+   "acc": 0.54046,
+   "mf1": 0.43908
+  },
+  "Phoebe": {
+   "n": 291,
+   "acc": 0.58076,
+   "mf1": 0.48301
+  }
+ },
+ "divergence_attention_JS": null,
+ "exemples_attention": [
+  {
+   "uid": "test_0_0",
+   "top_tokens": {
+    "tête 0": [
+     "▁[",
+     "]",
+     "?",
+     "▁have",
+     "▁the"
+    ]
+   }
+  },
+  {
+   "uid": "test_0_1",
+   "top_tokens": {
+    "tête 0": [
+     ".",
+     "]",
+     "?!",
+     "’",
+     "▁["
+    ]
+   }
+  },
+  {
+   "uid": "test_0_2",
+   "top_tokens": {
+    "tête 0": [
+     "]",
+     "?",
+     "▁[",
+     "?!",
+     "]"
+    ]
+   }
+  },
+  {
+   "uid": "test_1_0",
+   "top_tokens": {
+    "tête 0": [
+     "]",
+     ".",
+     "▁[",
+     ",",
+     "▁Come"
+    ]
+   }
+  },
+  {
+   "uid": "test_1_1",
+   "top_tokens": {
+    "tête 0": [
+     "]",
+     "!",
+     "▁[",
+     "▁Push",
+     "SEP"
+    ]
+   }
+  },
+  {
+   "uid": "test_1_2",
+   "top_tokens": {
+    "tête 0": [
+     "]",
+     ".",
+     ",",
+     ",",
+     "▁out"
+    ]
+   }
+  },
+  {
+   "uid": "test_1_3",
+   "top_tokens": {
+    "tête 0": [
+     "]",
+     "!",
+     ",",
+     "▁out",
+     "▁out"
+    ]
+   }
+  },
+  {
+   "uid": "test_1_4",
+   "top_tokens": {
+    "tête 0": [
+     ".",
+     "]",
+     ",",
+     "▁and",
+     ","
+    ]
+   }
+  },
+  {
+   "uid": "test_1_5",
+   "top_tokens": {
+    "tête 0": [
+     "]",
+     ".",
+     "—",
+     "—",
+     "▁▁"
+    ]
+   }
+  },
+  {
+   "uid": "test_1_6",
+   "top_tokens": {
+    "tête 0": [
+     "]",
+     "!",
+     "▁Push",
+     "▁[",
+     "▁and"
+    ]
+   }
+  }
+ ]
+}

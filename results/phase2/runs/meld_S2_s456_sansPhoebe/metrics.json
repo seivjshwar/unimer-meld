@@ -1,0 +1,789 @@
+{
+ "config": {
+  "dataset": "meld",
+  "variant": "S2",
+  "seed": 456,
+  "model_id": "google/gemma-3-4b-it",
+  "k_ctx": 8,
+  "use_speaker": false,
+  "descriptions": null,
+  "exclude_speaker": "Phoebe",
+  "eval_on": [],
+  "lora_r": 64,
+  "lora_alpha": 128,
+  "lora_scope": "all",
+  "quantize": null,
+  "n_dev": null,
+  "max_len": 512,
+  "batch": 8,
+  "effective_batch": 48,
+  "epochs": 1,
+  "lr": 5e-05,
+  "head_lr": 0.0002,
+  "warmup": 0.1,
+  "label_smoothing": 0.15,
+  "beta": 0.9999,
+  "save_every": 25,
+  "n_train": null,
+  "quick": false,
+  "keep_adapter": false,
+  "tag": ""
+ },
+ "name": "meld_S2_s456_sansPhoebe",
+ "labels": [
+  "neutral",
+  "anger",
+  "disgust",
+  "fear",
+  "joy",
+  "sadness",
+  "surprise"
+ ],
+ "minutes_entrainement_session": 6.43259,
+ "materiel": {
+  "gpu": "NVIDIA H100 80GB HBM3",
+  "quantification_4bits": true,
+  "calcul": "torch.bfloat16",
+  "lots": 8,
+  "gradient_checkpointing": false
+ },
+ "n_train": 8668,
+ "perte_finale": 1.96768,
+ "dev": {
+  "n": 1109,
+  "acc": 0.60054,
+  "wf1": 0.62685,
+  "mf1": 0.50742,
+  "f1_par_classe": {
+   "neutral": 0.72509,
+   "anger": 0.55593,
+   "disgust": 0.2549,
+   "fear": 0.25,
+   "joy": 0.625,
+   "sadness": 0.49505,
+   "surprise": 0.64596
+  },
+  "confusion": [
+   [
+    302,
+    19,
+    26,
+    51,
+    23,
+    19,
+    30
+   ],
+   [
+    15,
+    82,
+    20,
+    10,
+    7,
+    8,
+    11
+   ],
+   [
+    0,
+    3,
+    13,
+    2,
+    1,
+    2,
+    1
+   ],
+   [
+    3,
+    4,
+    0,
+    20,
+    3,
+    2,
+    8
+   ],
+   [
+    24,
+    8,
+    6,
+    13,
+    95,
+    6,
+    11
+   ],
+   [
+    16,
+    10,
+    9,
+    16,
+    3,
+    50,
+    7
+   ],
+   [
+    3,
+    16,
+    6,
+    8,
+    9,
+    4,
+    104
+   ]
+  ],
+  "absorption_majoritaire": 0.09546
+ },
+ "test": {
+  "n": 2610,
+  "acc": 0.60613,
+  "wf1": 0.62976,
+  "mf1": 0.48105,
+  "f1_par_classe": {
+   "neutral": 0.73767,
+   "anger": 0.54192,
+   "disgust": 0.28037,
+   "fear": 0.16974,
+   "joy": 0.62278,
+   "sadness": 0.4504,
+   "surprise": 0.56444
+  },
+  "confusion": [
+   [
+    845,
+    48,
+    60,
+    99,
+    75,
+    49,
+    80
+   ],
+   [
+    41,
+    181,
+    27,
+    33,
+    22,
+    13,
+    28
+   ],
+   [
+    14,
+    13,
+    30,
+    4,
+    2,
+    1,
+    4
+   ],
+   [
+    8,
+    4,
+    3,
+    23,
+    2,
+    6,
+    4
+   ],
+   [
+    69,
+    18,
+    6,
+    23,
+    246,
+    10,
+    30
+   ],
+   [
+    32,
+    28,
+    11,
+    31,
+    9,
+    84,
+    13
+   ],
+   [
+    26,
+    31,
+    9,
+    8,
+    32,
+    2,
+    173
+   ]
+  ],
+  "absorption_majoritaire": 0.14032
+ },
+ "par_locuteur": {
+  "Joey": {
+   "n": 411,
+   "acc": 0.60097,
+   "mf1": 0.46185
+  },
+  "Chandler": {
+   "n": 379,
+   "acc": 0.57256,
+   "mf1": 0.45476
+  },
+  "Ross": {
+   "n": 373,
+   "acc": 0.61394,
+   "mf1": 0.52642
+  },
+  "Rachel": {
+   "n": 356,
+   "acc": 0.6264,
+   "mf1": 0.50841
+  },
+  "Monica": {
+   "n": 346,
+   "acc": 0.55491,
+   "mf1": 0.42442
+  },
+  "Phoebe": {
+   "n": 291,
+   "acc": 0.63918,
+   "mf1": 0.50325
+  }
+ },
+ "divergence_attention_JS": 0.38328,
+ "exemples_attention": [
+  {
+   "uid": "test_0_0",
+   "top_tokens": {
+    "neutral": [
+     "]",
+     "▁have",
+     "▁the",
+     "▁[",
+     "SEP"
+    ],
+    "anger": [
+     "<bos>",
+     "▁mugs",
+     "▁bottom",
+     "▁numbers",
+     "▁do"
+    ],
+    "disgust": [
+     "▁do",
+     "▁all",
+     "re",
+     "<bos>",
+     "▁have"
+    ],
+    "fear": [
+     "UT",
+     "▁coffee",
+     "▁Why",
+     "▁do",
+     "▁numbers"
+    ],
+    "joy": [
+     "]",
+     "▁have",
+     "▁Why",
+     "re",
+     "▁you"
+    ],
+    "sadness": [
+     "▁all",
+     "▁do",
+     "▁the",
+     "▁Why",
+     "▁on"
+    ],
+    "surprise": [
+     "]",
+     "▁the",
+     "▁have",
+     "]",
+     "▁coffee"
+    ]
+   }
+  },
+  {
+   "uid": "test_0_1",
+   "top_tokens": {
+    "neutral": [
+     "]",
+     "?!",
+     "▁[",
+     "’",
+     "▁can"
+    ],
+    "anger": [
+     "▁track",
+     "▁missing",
+     "<bos>",
+     "2",
+     "▁can"
+    ],
+    "disgust": [
+     "7",
+     "▁That",
+     "▁Monica",
+     "▁That",
+     "▁track"
+    ],
+    "fear": [
+     "▁be",
+     "▁so",
+     "▁is",
+     "▁track",
+     "▁if"
+    ],
+    "joy": [
+     "]",
+     "?!",
+     "’",
+     "▁is",
+     "s"
+    ],
+    "sadness": [
+     "▁track",
+     "▁can",
+     "▁can",
+     "▁keep",
+     "▁on"
+    ],
+    "surprise": [
+     "]",
+     "?!",
+     "’",
+     ".",
+     ","
+    ]
+   }
+  },
+  {
+   "uid": "test_0_2",
+   "top_tokens": {
+    "neutral": [
+     "]",
+     "?",
+     "▁[",
+     "▁Y",
+     "?!"
+    ],
+    "anger": [
+     "<bos>",
+     "]",
+     "2",
+     "?",
+     "7"
+    ],
+    "disgust": [
+     "▁Y",
+     "▁what",
+     "]",
+     "7",
+     "?"
+    ],
+    "fear": [
+     "UT",
+     "▁be",
+     "▁so",
+     "▁is",
+     "Where"
+    ],
+    "joy": [
+     "]",
+     "?",
+     "?!",
+     "s",
+     "▁is"
+    ],
+    "sadness": [
+     "▁Y",
+     "▁all",
+     "▁keep",
+     "▁can",
+     "▁can"
+    ],
+    "surprise": [
+     "]",
+     "?",
+     "▁Y",
+     "▁[",
+     "?!"
+    ]
+   }
+  },
+  {
+   "uid": "test_1_0",
+   "top_tokens": {
+    "neutral": [
+     "]",
+     "▁Come",
+     "▁can",
+     "▁[",
+     "▁do"
+    ],
+    "anger": [
+     "<bos>",
+     "▁can",
+     "▁do",
+     "▁it",
+     "["
+    ],
+    "disgust": [
+     "]",
+     "▁Lydia",
+     "▁can",
+     "▁it",
+     "<bos>"
+    ],
+    "fear": [
+     "▁do",
+     "UT",
+     "▁it",
+     "▁can",
+     "▁you"
+    ],
+    "joy": [
+     "]",
+     ",",
+     "▁Come",
+     "<bos>",
+     "]"
+    ],
+    "sadness": [
+     "▁can",
+     "]",
+     "▁Lydia",
+     "▁do",
+     "▁Come"
+    ],
+    "surprise": [
+     "]",
+     ".",
+     "▁Come",
+     "]",
+     "▁do"
+    ]
+   }
+  },
+  {
+   "uid": "test_1_1",
+   "top_tokens": {
+    "neutral": [
+     "]",
+     "!",
+     "▁[",
+     "▁Push",
+     "]"
+    ],
+    "anger": [
+     "▁Push",
+     "<bos>",
+     "!",
+     "]",
+     "▁can"
+    ],
+    "disgust": [
+     "▁Push",
+     "]",
+     "!",
+     "<bos>",
+     "▁Lydia"
+    ],
+    "fear": [
+     "▁Push",
+     "UT",
+     "▁do",
+     "T",
+     "▁Come"
+    ],
+    "joy": [
+     "]",
+     "!",
+     "<bos>",
+     "]",
+     "▁Push"
+    ],
+    "sadness": [
+     "▁Push",
+     "▁can",
+     "]",
+     "!",
+     "<bos>"
+    ],
+    "surprise": [
+     "]",
+     "!",
+     "]",
+     "▁Push",
+     "▁["
+    ]
+   }
+  },
+  {
+   "uid": "test_1_2",
+   "top_tokens": {
+    "neutral": [
+     "]",
+     ".",
+     "em",
+     "▁out",
+     "em"
+    ],
+    "anger": [
+     "▁Push",
+     "▁push",
+     "▁out",
+     "<bos>",
+     "▁out"
+    ],
+    "disgust": [
+     "▁Push",
+     "▁harder",
+     "▁out",
+     "▁harder",
+     "▁push"
+    ],
+    "fear": [
+     "▁Push",
+     "▁out",
+     "▁out",
+     "em",
+     "▁harder"
+    ],
+    "joy": [
+     "]",
+     ".",
+     "em",
+     "em",
+     "▁out"
+    ],
+    "sadness": [
+     "]",
+     "▁Push",
+     "▁out",
+     "▁harder",
+     "em"
+    ],
+    "surprise": [
+     ".",
+     "]",
+     "em",
+     "▁out",
+     "▁'"
+    ]
+   }
+  },
+  {
+   "uid": "test_1_3",
+   "top_tokens": {
+    "neutral": [
+     "]",
+     "!",
+     "em",
+     "▁out",
+     "em"
+    ],
+    "anger": [
+     "▁Push",
+     "▁out",
+     "▁push",
+     "▁out",
+     "▁out"
+    ],
+    "disgust": [
+     "▁out",
+     "▁Push",
+     "▁out",
+     "▁push",
+     "em"
+    ],
+    "fear": [
+     "▁out",
+     "▁Push",
+     "▁out",
+     "▁out",
+     "▁way"
+    ],
+    "joy": [
+     "]",
+     "!",
+     "em",
+     "em",
+     ","
+    ],
+    "sadness": [
+     "▁Push",
+     "▁out",
+     "em",
+     "▁way",
+     "▁push"
+    ],
+    "surprise": [
+     "!",
+     "]",
+     "▁out",
+     "em",
+     "▁'"
+    ]
+   }
+  },
+  {
+   "uid": "test_1_4",
+   "top_tokens": {
+    "neutral": [
+     "]",
+     "s",
+     ".",
+     "▁Let",
+     "▁and"
+    ],
+    "anger": [
+     "▁ball",
+     "<bos>",
+     "▁ho",
+     "▁move",
+     "▁that"
+    ],
+    "disgust": [
+     "▁that",
+     "▁move",
+     "▁ball",
+     "s",
+     "▁and"
+    ],
+    "fear": [
+     "▁move",
+     "▁Push",
+     "UT",
+     "▁get",
+     "▁way"
+    ],
+    "joy": [
+     "]",
+     ".",
+     "▁that",
+     "▁ball",
+     "▁and"
+    ],
+    "sadness": [
+     "s",
+     "▁that",
+     "▁get",
+     "▁ball",
+     "▁move"
+    ],
+    "surprise": [
+     ".",
+     "]",
+     "▁ball",
+     "▁and",
+     "▁Let"
+    ]
+   }
+  },
+  {
+   "uid": "test_1_5",
+   "top_tokens": {
+    "neutral": [
+     "]",
+     ".",
+     "▁[",
+     "s",
+     "—"
+    ],
+    "anger": [
+     "<bos>",
+     "I",
+     "▁right",
+     "▁Push",
+     "▁that"
+    ],
+    "disgust": [
+     "▁that",
+     "s",
+     "▁Let",
+     "<bos>",
+     "s"
+    ],
+    "fear": [
+     "I",
+     "▁was",
+     "UT",
+     "▁Push",
+     "▁way"
+    ],
+    "joy": [
+     "—",
+     "]",
+     ".",
+     "▁was",
+     "I"
+    ],
+    "sadness": [
+     "s",
+     "s",
+     "▁can",
+     "▁that",
+     "<bos>"
+    ],
+    "surprise": [
+     ".",
+     "—",
+     "]",
+     "—",
+     "▁▁"
+    ]
+   }
+  },
+  {
+   "uid": "test_1_6",
+   "top_tokens": {
+    "neutral": [
+     "]",
+     "!",
+     "▁[",
+     "▁Push",
+     "▁["
+    ],
+    "anger": [
+     "▁Push",
+     "<bos>",
+     "▁Push",
+     "!",
+     "]"
+    ],
+    "disgust": [
+     "▁Push",
+     "▁that",
+     "!",
+     "]",
+     "<bos>"
+    ],
+    "fear": [
+     "UT",
+     "▁Push",
+     "▁Push",
+     "▁way",
+     "▁get"
+    ],
+    "joy": [
+     "]",
+     "!",
+     "▁that",
+     "▁and",
+     "▁Push"
+    ],
+    "sadness": [
+     "▁Push",
+     "]",
+     "!",
+     "s",
+     "▁can"
+    ],
+    "surprise": [
+     "!",
+     "]",
+     "▁Push",
+     "▁[",
+     "▁["
+    ]
+   }
+  }
+ ]
+}

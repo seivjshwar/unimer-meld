@@ -1,0 +1,215 @@
+{
+ "config": {
+  "dataset": "akace",
+  "variant": "S2",
+  "seed": 42,
+  "model_id": "google/gemma-3-4b-it",
+  "k_ctx": 8,
+  "use_speaker": false,
+  "descriptions": null,
+  "exclude_speaker": null,
+  "eval_on": [],
+  "lora_r": 64,
+  "lora_alpha": 128,
+  "lora_scope": "all",
+  "quantize": null,
+  "n_dev": null,
+  "max_len": 512,
+  "batch": 8,
+  "effective_batch": 48,
+  "epochs": 3,
+  "lr": 5e-05,
+  "head_lr": 0.0002,
+  "warmup": 0.1,
+  "label_smoothing": 0.15,
+  "beta": 0.9999,
+  "save_every": 25,
+  "n_train": null,
+  "quick": false,
+  "keep_adapter": false,
+  "tag": ""
+ },
+ "name": "akace_S2_s42",
+ "labels": [
+  "neutral",
+  "anger",
+  "disgust",
+  "fear",
+  "joy",
+  "sadness",
+  "surprise"
+ ],
+ "minutes_entrainement_session": 8.71275,
+ "materiel": {
+  "gpu": "NVIDIA H100 80GB HBM3",
+  "quantification_4bits": true,
+  "calcul": "torch.bfloat16",
+  "lots": 8,
+  "gradient_checkpointing": false
+ },
+ "n_train": 4484,
+ "perte_finale": 1.88568,
+ "dev": {
+  "n": 935,
+  "acc": 0.26631,
+  "wf1": 0.28836,
+  "mf1": 0.12919,
+  "f1_par_classe": {
+   "neutral": 0.46667,
+   "anger": 0.04478,
+   "disgust": 0.17551,
+   "fear": 0.06742,
+   "joy": 0.11921,
+   "sadness": 0.0,
+   "surprise": 0.03077
+  },
+  "confusion": [
+   [
+    189,
+    9,
+    212,
+    47,
+    40,
+    4,
+    14
+   ],
+   [
+    26,
+    3,
+    62,
+    4,
+    6,
+    1,
+    11
+   ],
+   [
+    13,
+    2,
+    43,
+    4,
+    0,
+    0,
+    4
+   ],
+   [
+    4,
+    1,
+    6,
+    3,
+    0,
+    1,
+    0
+   ],
+   [
+    24,
+    2,
+    25,
+    7,
+    9,
+    2,
+    4
+   ],
+   [
+    7,
+    2,
+    41,
+    3,
+    5,
+    0,
+    0
+   ],
+   [
+    32,
+    2,
+    35,
+    6,
+    18,
+    0,
+    2
+   ]
+  ],
+  "absorption_majoritaire": 0.25238
+ },
+ "test": {
+  "n": 728,
+  "acc": 0.14835,
+  "wf1": 0.17707,
+  "mf1": 0.11824,
+  "f1_par_classe": {
+   "neutral": 0.28338,
+   "anger": 0.19375,
+   "disgust": 0.07912,
+   "fear": 0.0,
+   "joy": 0.2,
+   "sadness": 0.0,
+   "surprise": 0.07143
+  },
+  "confusion": [
+   [
+    52,
+    2,
+    134,
+    24,
+    4,
+    6,
+    3
+   ],
+   [
+    38,
+    31,
+    162,
+    18,
+    0,
+    8,
+    18
+   ],
+   [
+    6,
+    1,
+    18,
+    1,
+    0,
+    1,
+    0
+   ],
+   [
+    2,
+    5,
+    4,
+    0,
+    1,
+    0,
+    2
+   ],
+   [
+    6,
+    1,
+    16,
+    1,
+    4,
+    0,
+    1
+   ],
+   [
+    28,
+    1,
+    62,
+    9,
+    1,
+    0,
+    2
+   ],
+   [
+    10,
+    4,
+    32,
+    3,
+    1,
+    2,
+    3
+   ]
+  ],
+  "absorption_majoritaire": 0.03091
+ },
+ "divergence_attention_JS": 0.41956
+}

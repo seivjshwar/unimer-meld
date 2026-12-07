@@ -1,0 +1,247 @@
+{
+ "config": {
+  "dataset": "mosei",
+  "variant": "S2",
+  "seed": 42,
+  "model_id": "google/gemma-3-4b-it",
+  "k_ctx": 8,
+  "use_speaker": false,
+  "descriptions": "aed",
+  "exclude_speaker": null,
+  "eval_on": [],
+  "lora_r": 64,
+  "lora_alpha": 128,
+  "lora_scope": "all",
+  "quantize": null,
+  "n_dev": null,
+  "max_len": 512,
+  "batch": 8,
+  "effective_batch": 48,
+  "epochs": 1,
+  "lr": 5e-05,
+  "head_lr": 0.0002,
+  "warmup": 0.1,
+  "label_smoothing": 0.15,
+  "beta": 0.9999,
+  "save_every": 25,
+  "n_train": null,
+  "quick": false,
+  "keep_adapter": false,
+  "tag": ""
+ },
+ "name": "mosei_S2_s42_aed",
+ "labels": [
+  "neutral",
+  "anger",
+  "disgust",
+  "fear",
+  "joy",
+  "sadness",
+  "surprise"
+ ],
+ "minutes_entrainement_session": 8.75711,
+ "materiel": {
+  "gpu": "NVIDIA H100 80GB HBM3",
+  "quantification_4bits": true,
+  "calcul": "torch.bfloat16",
+  "lots": 8,
+  "gradient_checkpointing": false
+ },
+ "n_train": 14273,
+ "perte_finale": 2.33877,
+ "dev": {
+  "n": 1647,
+  "acc": 0.3473,
+  "wf1": 0.38879,
+  "mf1": 0.25401,
+  "f1_par_classe": {
+   "neutral": 0.13544,
+   "anger": 0.24903,
+   "disgust": 0.40164,
+   "fear": 0.07903,
+   "joy": 0.59056,
+   "sadness": 0.26702,
+   "surprise": 0.05538
+  },
+  "confusion": [
+   [
+    30,
+    15,
+    16,
+    72,
+    83,
+    14,
+    72
+   ],
+   [
+    12,
+    32,
+    22,
+    20,
+    28,
+    7,
+    35
+   ],
+   [
+    2,
+    13,
+    49,
+    2,
+    3,
+    5,
+    14
+   ],
+   [
+    2,
+    3,
+    1,
+    13,
+    13,
+    0,
+    8
+   ],
+   [
+    62,
+    28,
+    15,
+    135,
+    388,
+    23,
+    104
+   ],
+   [
+    28,
+    9,
+    50,
+    44,
+    41,
+    51,
+    57
+   ],
+   [
+    5,
+    1,
+    3,
+    3,
+    3,
+    2,
+    9
+   ]
+  ],
+  "absorption_majoritaire": 0.1917
+ },
+ "test": {
+  "n": 4107,
+  "acc": 0.36888,
+  "wf1": 0.40953,
+  "mf1": 0.2585,
+  "f1_par_classe": {
+   "neutral": 0.1875,
+   "anger": 0.2541,
+   "disgust": 0.36595,
+   "fear": 0.08959,
+   "joy": 0.62022,
+   "sadness": 0.20077,
+   "surprise": 0.09137
+  },
+  "confusion": [
+   [
+    90,
+    42,
+    38,
+    186,
+    163,
+    42,
+    141
+   ],
+   [
+    19,
+    93,
+    169,
+    50,
+    62,
+    24,
+    70
+   ],
+   [
+    5,
+    24,
+    144,
+    6,
+    6,
+    20,
+    40
+   ],
+   [
+    6,
+    2,
+    6,
+    37,
+    26,
+    6,
+    16
+   ],
+   [
+    91,
+    42,
+    74,
+    333,
+    1037,
+    61,
+    317
+   ],
+   [
+    42,
+    37,
+    99,
+    104,
+    91,
+    78,
+    88
+   ],
+   [
+    5,
+    5,
+    12,
+    11,
+    4,
+    7,
+    36
+   ]
+  ],
+  "absorption_majoritaire": 0.16357
+ },
+ "par_locuteur": {
+  "j1m6ctAgjsM": {
+   "n": 46,
+   "acc": 0.73913,
+   "mf1": 0.12143
+  },
+  "zhNksSReaQk": {
+   "n": 40,
+   "acc": 0.225,
+   "mf1": 0.13645
+  },
+  "267466": {
+   "n": 38,
+   "acc": 0.18421,
+   "mf1": 0.12395
+  },
+  "cW-aX4dPVfk": {
+   "n": 35,
+   "acc": 0.42857,
+   "mf1": 0.1246
+  },
+  "r46amqjpWgg": {
+   "n": 33,
+   "acc": 0.78788,
+   "mf1": 0.12591
+  },
+  "9PzZSheh10U": {
+   "n": 31,
+   "acc": 0.80645,
+   "mf1": 0.12987
+  }
+ },
+ "divergence_attention_JS": 0.35318
+}
