@@ -998,6 +998,10 @@ def make_plan(model_id='google/gemma-3-4b-it', best='S2', quick=False):
         # [après scripts/deva_mosei.py] MOSEI (spontané) : texte + voix + visage sur 3 graines, puis voix seule et visage seul
         'G_deva_mosei': [cfg('mosei', best, s, descriptions='aed+ved') for s in SEEDS]
                         + [cfg('mosei', best, 42, descriptions=d) for d in ['ved', 'aed']],
+        # AkaCE avec la configuration de l'article (tableau 9) : contexte de 2 énoncés, lot effectif de 24
+        # (soit environ 2 fois plus de mises à jour). Teste si notre écart avec l'article vient de la configuration.
+        'I_akace_article': [cfg('akace', best, s, k_ctx=2, effective_batch=24, tag='ctx2b24') for s in SEEDS]
+                           + [cfg('akace', 'S0', 42, k_ctx=2, effective_batch=24, tag='ctx2b24')],
     }
 
 
